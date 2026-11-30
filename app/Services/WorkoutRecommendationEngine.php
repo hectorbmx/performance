@@ -42,6 +42,7 @@ class WorkoutRecommendationEngine
             $ranked[] = ['id' => $candidate['id'], 'code' => $candidate['code'], 'names' => $candidate['names'],
                 'score' => array_sum($parts), 'score_breakdown' => $parts, 'reasons' => $reasons,
                 'patterns' => $candidate['patterns'], 'primary_muscles' => $candidate['primary_muscles'],
+                'demo_gif_url' => $candidate['demo_gif_url'] ?? null,
                 'review_status' => $candidate['review_status']];
         }
         usort($ranked, fn ($a, $b) => ($b['score'] <=> $a['score']) ?: strcmp($a['code'], $b['code']));

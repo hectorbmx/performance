@@ -12,11 +12,10 @@
 
 <aside
     x-data="{ open: false }"
-    class="bg-gray-900 text-white h-screen shrink-0 flex flex-col transition-all duration-300"
+    class="sticky top-0 self-start bg-gray-900 text-white h-screen shrink-0 flex flex-col transition-all duration-300"
     :class="open ? 'w-64' : 'w-20'"
 >
 
-    <a href="{{route('admin.workout-catalog.index')}}" class="block px-4 py-3 text-white" title="Catálogo GYM de plataforma">GYM</a>
     <!-- Header -->
     <div class="flex items-center justify-between px-4 py-4 border-b border-gray-700">
         <span class="font-bold text-lg" x-show="open">CoachSaaS</span>
@@ -104,6 +103,14 @@
                 </div>
             </a>
 
+
+        <a href="{{ route('admin.workout-catalog.index') }}"
+           title="Catálogo de ejercicios"
+           aria-label="Catálogo de ejercicios"
+           class="flex items-center gap-3 px-4 py-3 {{ $linkClass($is('admin.workout-catalog.*')) }}">
+            <i class="fas fa-dumbbell w-5 text-center" aria-hidden="true"></i>
+            <span x-show="open">Catálogo de ejercicios</span>
+        </a>
 
         {{-- Pagos --}}
         <a href="{{ route('admin.payments.index') }}"

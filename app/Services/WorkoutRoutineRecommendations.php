@@ -46,6 +46,7 @@ class WorkoutRoutineRecommendations
         $exercises = $query->orderBy('code')->get()->map(function ($exercise) {
             $terms = $exercise->terms;
             return ['id' => $exercise->id, 'code' => $exercise->code, 'names' => $exercise->names,
+                'demo_gif_url' => $exercise->demoGifUrl(),
                 'fatigue' => $exercise->fatigue, 'family' => $exercise->variant_of_id ?? $exercise->id, 'review_status' => $exercise->review_status,
                 'equipment'=>$terms->where('kind','equipment')->pluck('code')->all(),
                 'patterns' => $terms->where('kind', 'pattern')->pluck('code')->all(),

@@ -2,6 +2,33 @@
 <a href="{{route('admin.workout-catalog.index')}}">‹ Catálogo GYM</a><h1 class="text-2xl font-bold">{{$exercise->names['es']}}</h1><p>Código estable: {{$exercise->code}}</p>
 @if(session('success'))<p role="status" class="p-4 bg-green-100">{{session('success')}}</p>@endif
 @if($errors->any())<div role="alert" class="p-4 bg-red-100">@foreach($errors->all() as $error)<p>{{$error}}</p>@endforeach</div>@endif
+<section class="space-y-3 rounded-xl bg-white p-5" aria-labelledby="exercise-demo-title">
+    <h2 id="exercise-demo-title" class="font-bold">GIF demostrativo</h2>
+    @if($exercise->demoGifUrl())
+        <details>
+            <summary class="cursor-pointer text-sm font-medium text-indigo-700">Vista previa</summary>
+            <img src="{{ $exercise->demoGifUrl() }}" loading="lazy" alt="Demostración de {{ $exercise->names['es'] }}"
+                 class="mt-2 max-h-64 rounded object-contain">
+        </details>
+    @endif
+    @error('gif', 'demo')<p role="alert" class="text-sm text-red-700">{{ $message }}</p>@enderror
+    <form method="POST" enctype="multipart/form-data" action="{{ route('admin.workout-catalog.demo.store', $exercise) }}"
+          class="flex flex-wrap items-end gap-3">
+        @csrf
+        <label class="text-sm">
+            Archivo GIF (hasta 10 MB)
+            <input type="file" name="gif" accept="image/gif,.gif" required class="block max-w-full">
+        </label>
+        <button class="rounded-md bg-indigo-600 px-3 py-2 text-sm text-white">{{ $exercise->demo_gif_path ? 'Reemplazar GIF' : 'Subir GIF' }}</button>
+    </form>
+    @if($exercise->demo_gif_path)
+        <form method="POST" action="{{ route('admin.workout-catalog.demo.destroy', $exercise) }}">
+            @csrf
+            @method('DELETE')
+            <button class="text-sm font-medium text-red-700 hover:underline">Quitar GIF asignado</button>
+        </form>
+    @endif
+</section>
 <form class="space-y-4 bg-white p-5 rounded-xl" method="POST" action="{{route('admin.workout-catalog.update',$exercise)}}">@csrf @method('PATCH')
 <input type="hidden" name="fingerprint" value="{{$fingerprint}}">
 @foreach(['es'=>'Nombre en español','en'=>'Nombre en inglés'] as $locale=>$label)<label class="block">{{$label}}<input class="block w-full" name="names[{{$locale}}]" value="{{old('names.'.$locale,$exercise->names[$locale]??'')}}" @if($locale==='es')required @endif maxlength="160"></label>@endforeach

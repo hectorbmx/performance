@@ -13,8 +13,73 @@ class PlatformWorkoutCatalog
     public const FIELDS=['regions'=>'region','goals'=>'goal','levels'=>'level','patterns'=>'pattern','equipment'=>'equipment','primary_muscles'=>'muscle','secondary_muscles'=>'muscle','demands'=>'demand'];
     public function fingerprint(WorkoutExercise $exercise): string
     {
-        $exercise->load('terms');
+        $exercise->loadMissing('terms');
         return hash('sha256',json_encode([$exercise->getAttributes(),$exercise->terms->sortBy('id')->map(fn($t)=>[$t->id,$t->pivot->role])->values()->all()],JSON_THROW_ON_ERROR));
+    }
+
+    public function setActivation(User $actor, array $ids, bool $active): int
+    {
+        abort_unless($actor->hasRole('admin'), 403);
+
+        return DB::transaction(function () use ($actor, $ids, $active) {
+            $exercises = WorkoutExercise::whereNull('coach_id')->whereKey($ids)
+                ->orderBy('id')->lockForUpdate()->get();
+            abort_unless($exercises->count() === count($ids), 404);
+
+            $catalog = app(WorkoutExerciseCatalog::class);
+            $changed = 0;
+            foreach ($exercises as $exercise) {
+                if ($exercise->is_active === $active) {
+                    continue;
+                }
+
+                $before = $catalog->payload($exercise, null);
+                $exercise->is_active = $active;
+                $exercise->save();
+                DB::table('workout_catalog_reviews')->insert([
+                    'workout_exercise_id' => $exercise->id,
+                    'reviewer_id' => $actor->id,
+                    'action' => $active ? 'activate' : 'deactivate',
+                    'reason' => 'Cambio de estado desde el catálogo de ejercicios.',
+                    'before' => json_encode($before, JSON_THROW_ON_ERROR),
+                    'after' => json_encode($catalog->payload($exercise, null), JSON_THROW_ON_ERROR),
+                    'created_at' => now(),
+                ]);
+                $changed++;
+            }
+
+            return $changed;
+        });
+    }
+
+    public function publishFromIndex(Request $request, WorkoutExercise $exercise): WorkoutExercise
+    {
+        abort_unless($exercise->coach_id === null, 404);
+        $exercise->loadMissing('terms');
+        $details = $request->only(['fingerprint', 'reason', 'review_confirmed']) + [
+            'action' => 'publish',
+            'is_active' => true,
+            'names' => $exercise->names,
+            'load_mode' => $exercise->load_mode,
+            'fatigue' => $exercise->fatigue,
+            'unilateral' => $exercise->unilateral,
+            'notes' => $exercise->notes,
+        ];
+
+        foreach (self::FIELDS as $field => $kind) {
+            $role = match ($field) {
+                'primary_muscles' => 'primary',
+                'secondary_muscles' => 'secondary',
+                default => null,
+            };
+            $details[$field] = $exercise->terms->where('kind', $kind)
+                ->filter(fn ($term) => $role === null || $term->pivot->role === $role)
+                ->pluck('code')->all();
+        }
+
+        $request->replace($details);
+
+        return $this->save($request, $exercise);
     }
     public function save(Request $request,WorkoutExercise $exercise): WorkoutExercise
     {

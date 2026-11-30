@@ -79,14 +79,22 @@ Route::post('/app/setup-password', [AppPasswordSetupController::class, 'store'])
 Route::get('/app/stripe/membership-return', StripeMembershipReturnController::class)
     ->name('stripe.membership.return');
 
+Route::get('gym/exercises/{exercise}/demo.gif', [\App\Http\Controllers\Admin\WorkoutCatalogController::class, 'demo'])
+    ->whereNumber('exercise')->name('workout-catalog.demo');
+
 Route::middleware(['auth', 'admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('workout-catalog',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'index'])->name('workout-catalog.index');
+        Route::post('workout-catalog',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'store'])->name('workout-catalog.store');
+        Route::post('workout-catalog/{exercise}/demo',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'saveDemo'])->whereNumber('exercise')->name('workout-catalog.demo.store');
+        Route::delete('workout-catalog/{exercise}/demo',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'removeDemo'])->whereNumber('exercise')->name('workout-catalog.demo.destroy');
+        Route::patch('workout-catalog/activation',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'activation'])->name('workout-catalog.activation');
         Route::get('workout-catalog/{exercise}/edit',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'edit'])->whereNumber('exercise')->name('workout-catalog.edit');
         Route::patch('workout-catalog/{exercise}',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'update'])->whereNumber('exercise')->name('workout-catalog.update');
+        Route::patch('workout-catalog/{exercise}/publish',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'publish'])->whereNumber('exercise')->name('workout-catalog.publish');
         Route::get('tips/pending', [\App\Http\Controllers\Admin\TipController::class, 'pending'])->name('tips.pending');
         Route::resource('tips', \App\Http\Controllers\Admin\TipController::class)->except('destroy')->whereNumber('tip');
         Route::get('tips/{tip}/image', [\App\Http\Controllers\Admin\TipController::class, 'image'])->whereNumber('tip')->name('tips.image');

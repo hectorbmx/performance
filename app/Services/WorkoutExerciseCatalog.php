@@ -56,6 +56,7 @@ class WorkoutExerciseCatalog
             'scope' => $exercise->coach_id === null ? 'global' : 'coach', 'can_edit' => $coachId !== null && $exercise->coach_id === $coachId,
             'load_mode' => $exercise->load_mode, 'fatigue' => $exercise->fatigue, 'unilateral' => $exercise->unilateral,
             'is_active' => $exercise->is_active, 'review_status' => $exercise->review_status, 'notes' => $exercise->notes,
+            'demo_gif_url' => $exercise->demoGifUrl(),
             'terms' => $exercise->terms->map(fn ($t) => ['kind' => $t->kind, 'code' => $t->code, 'names' => $t->names, 'role' => $t->pivot->role])->values()->all(),
         ];
     }
