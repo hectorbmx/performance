@@ -46,6 +46,9 @@ import {
 } from 'src/app/services/coach-trainings.service';
 import { CoachLibraryService, CoachLibraryVideoDTO } from 'src/app/services/coach-library.service';
 import { WORKOUT_COVERS, WorkoutCover } from 'src/app/workout-covers';
+import { AuthService } from 'src/app/services/auth.service';
+import { authStorageKey } from 'src/app/services/auth-storage';
+import type { ApiError } from 'src/app/services/api.service';
 
 interface BrowserSpeechRecognition extends EventTarget {
   lang: string;
@@ -55,6 +58,12 @@ interface BrowserSpeechRecognition extends EventTarget {
 }
 
 type DictationTarget = 'notes' | CoachTrainingSectionPayload;
+
+interface TrainingDraft {
+  form: CoachTrainingPayload;
+  cover: string | null;
+  needsFiles: boolean;
+}
 
 interface DictationSession {
   target: DictationTarget;
@@ -111,6 +120,13 @@ export class TrainingFormModalComponent {
   assignmentPickerOpen = false;
   assignmentSearch = '';
   saving = false;
+  saveError = '';
+  draftStatus = '';
+  hasDraft = false;
+  private draftKey: string | null = null;
+  private draftSnapshot = '';
+  private needsDraftFiles = false;
+  readonly canDismiss = async () => !this.saving;
   readonly workoutCovers = WORKOUT_COVERS;
   selectedCover: WorkoutCover | null = null;
   form: CoachTrainingPayload = this.emptyForm();
@@ -124,6 +140,7 @@ export class TrainingFormModalComponent {
     private libraryApi: CoachLibraryService,
     private toastCtrl: ToastController,
     private zone: NgZone,
+    private auth: AuthService,
   ) {
     addIcons({
       addCircleOutline,
@@ -145,6 +162,8 @@ export class TrainingFormModalComponent {
       this.form = this.initialTraining ? this.copyTraining(this.initialTraining) : this.emptyForm();
       this.selectedCover = null;
       this.applyAssignmentPreset();
+      this.saveError = '';
+      this.restoreDraft();
       if (!this.meta) {
         await this.loadMeta();
       }
@@ -152,6 +171,8 @@ export class TrainingFormModalComponent {
   }
 
   close() {
+    if (this.saving) return;
+    this.saveDraft();
     this.cancelDictation();
     this.videoPicker = null;
     this.closeLibraryPicker();
@@ -159,7 +180,92 @@ export class TrainingFormModalComponent {
   }
 
   ngOnDestroy(): void {
+    this.saveDraft();
     this.cancelDictation();
+  }
+
+  ngDoCheck(): void {
+    if (this.isOpen) this.saveDraft();
+  }
+
+  private restoreDraft(): void {
+    const coachId = this.auth.coach()?.id ?? this.auth.user()?.id;
+    const scope = this.editMode ? `edit:${this.initialTraining?.id}` : `create:${this.presetClientId ?? 0}`;
+    this.draftKey = this.auth.actorType() === 'coach' && coachId ? authStorageKey(`coach_training_draft:v1:${coachId}:${scope}`) : null;
+    this.draftStatus = '';
+    this.hasDraft = false;
+    this.needsDraftFiles = false;
+    try {
+      const raw = this.draftKey ? localStorage.getItem(this.draftKey) : null;
+      const draft: TrainingDraft | null = raw ? JSON.parse(raw) : null;
+      if (draft && Array.isArray(draft.form?.sections)) {
+        this.hasDraft = true;
+        this.form = this.copyTraining(draft.form);
+        this.applyAssignmentPreset();
+        this.selectedCover = this.workoutCovers.find(cover => cover.src === draft.cover) ?? null;
+        this.needsDraftFiles = draft.needsFiles;
+        this.draftStatus = this.needsDraftFiles
+          ? 'Borrador recuperado. Vuelve a seleccionar la portada o los videos que subiste.'
+          : 'Borrador recuperado en este dispositivo.';
+      }
+    } catch {
+      this.draftStatus = 'No se pudo recuperar el borrador de este dispositivo.';
+    }
+    this.draftSnapshot = this.serializeDraft();
+  }
+
+  private serializeDraft(): string {
+    const draft: TrainingDraft = {
+      form: this.form,
+      cover: this.selectedCover?.src ?? null,
+      needsFiles: this.needsDraftFiles || !!this.form.cover_image || this.form.sections.some(section => !!section.video_file),
+    };
+    return JSON.stringify(draft, (key, value) => key === 'cover_image' || key === 'video_file' ? undefined : value);
+  }
+
+  private saveDraft(): void {
+    if (!this.draftKey) return;
+    const snapshot = this.serializeDraft();
+    if (snapshot === this.draftSnapshot) return;
+
+    try {
+      localStorage.setItem(this.draftKey, snapshot);
+      this.hasDraft = true;
+      this.draftSnapshot = snapshot;
+      this.draftStatus = this.needsDraftFiles
+        ? 'Borrador guardado. Los archivos locales se deben volver a seleccionar.'
+        : 'Borrador guardado en este dispositivo.';
+    } catch {
+      this.draftStatus = 'No se pudo guardar el borrador en este dispositivo.';
+    }
+  }
+
+  discardDraft(coverInput: HTMLInputElement): void {
+    if (this.saving || !this.draftKey || !window.confirm('¿Descartar este borrador?')) return;
+    try {
+      if (localStorage.getItem(this.draftKey) === this.draftSnapshot) localStorage.removeItem(this.draftKey);
+      this.form = this.initialTraining ? this.copyTraining(this.initialTraining) : this.emptyForm();
+      this.applyAssignmentPreset();
+      this.selectedCover = null;
+      coverInput.value = '';
+      this.needsDraftFiles = false;
+      this.hasDraft = false;
+      this.draftStatus = '';
+      this.saveError = '';
+      this.draftSnapshot = this.serializeDraft();
+    } catch {
+      this.draftStatus = 'No se pudo descartar el borrador de este dispositivo.';
+    }
+  }
+
+  private clearSavedDraft(key: string | null, snapshot: string): void {
+    if (!key) return;
+    try {
+      if (localStorage.getItem(key) === snapshot) localStorage.removeItem(key);
+    } catch {
+      // Local storage does not change the result of the API request.
+    }
+    this.draftKey = null;
   }
 
   openAssignmentPicker(): void {
@@ -448,12 +554,17 @@ export class TrainingFormModalComponent {
 
   async createTraining() {
     if (this.dictation || this.saving) return;
+    this.saveError = '';
+    this.saveDraft();
     const error = this.validateForm();
     if (error) {
+      this.saveError = error;
       await this.toast(error, 'warning');
       return;
     }
 
+    const draftKey = this.draftKey;
+    const draftSnapshot = this.draftSnapshot;
     this.saving = true;
     try {
       const payload = { ...this.form };
@@ -470,10 +581,18 @@ export class TrainingFormModalComponent {
       const training = this.editMode && this.form.id
         ? await this.trainingsApi.update(this.form.id, payload)
         : await this.trainingsApi.store(payload);
+      this.clearSavedDraft(draftKey, draftSnapshot);
+      this.saving = false;
       this.created.emit(training);
       await this.toast(this.editMode ? 'Entrenamiento actualizado.' : 'Entrenamiento creado.', 'success');
-    } catch (err: any) {
-      await this.toast(err?.message ?? 'No se pudo crear el entrenamiento.', 'danger');
+    } catch (err) {
+      const apiError = err as ApiError;
+      const errors = apiError?.raw?.error?.errors as Record<string, string[]> | undefined;
+      const field = Object.keys(errors ?? {})[0];
+      const match = /^sections[.](\d+)[.]lifting_blocks[.](\d+)[.]rows[.](\d+)[.]/.exec(field ?? '');
+      const location = match ? `Sección ${Number(match[1]) + 1}, ejercicio ${Number(match[2]) + 1}, fila ${Number(match[3]) + 1}. ` : '';
+      this.saveError = location + (errors?.[field]?.[0] ?? apiError?.message ?? 'No se pudo guardar el entrenamiento.');
+      await this.toast(this.saveError, 'danger');
     } finally {
       this.saving = false;
     }
@@ -512,7 +631,12 @@ export class TrainingFormModalComponent {
 
   private validateForm(): string | null {
     if (!this.form.title.trim()) return 'El titulo es requerido.';
+    if (this.form.title.trim().length > 150) return 'El título admite hasta 150 caracteres.';
     if (!this.form.scheduled_at) return 'La fecha es requerida.';
+    if (this.hasValue(this.form.duration_minutes) && !this.isIntegerInRange(this.form.duration_minutes, 1, 600)) {
+      return 'La duración debe ser un número entero entre 1 y 600 minutos.';
+    }
+    if (this.form.sections.length === 0) return 'Agrega al menos una sección.';
     if (this.form.visibility === 'assigned') {
       const hasClients = (this.form.assigned_client_ids?.length ?? 0) > 0;
       const hasGroups = (this.form.assigned_group_ids?.length ?? 0) > 0;
@@ -522,7 +646,9 @@ export class TrainingFormModalComponent {
       return 'Todas las secciones necesitan nombre.';
     }
 
-    for (const section of this.form.sections) {
+    for (const [index, section] of this.form.sections.entries()) {
+      if (section.name.trim().length > 100) return `El nombre de la sección ${index + 1} admite hasta 100 caracteres.`;
+      if ((section.video_url?.trim().length ?? 0) > 255) return `La URL del video de la sección ${index + 1} admite hasta 255 caracteres.`;
       const error = section.video_file && this.sectionVideoError(section.video_file);
       if (error) return error;
     }
@@ -550,25 +676,28 @@ export class TrainingFormModalComponent {
         if (!block.exercise_name.trim()) {
           return `El ejercicio ${blockIndex + 1} de la seccion ${sectionIndex + 1} necesita nombre.`;
         }
+        if (block.exercise_name.trim().length > 160) {
+          return `El nombre del ejercicio ${blockIndex + 1} de la sección ${sectionIndex + 1} admite hasta 160 caracteres.`;
+        }
 
         const rows = block.rows ?? [];
         if (rows.length === 0) {
           return `Agrega al menos una serie para ${block.exercise_name}.`;
         }
 
-        for (const row of rows) {
-          if (!this.isPositiveNumber(row.reps) || !this.isPositiveNumber(row.sets)) {
-            return `Reps y sets deben ser mayores que cero en ${block.exercise_name}.`;
+        for (const [rowIndex, row] of rows.entries()) {
+          const location = `Sección ${sectionIndex + 1}, ejercicio ${blockIndex + 1} (${block.exercise_name}), fila ${rowIndex + 1}.`;
+          if (!this.isIntegerInRange(row.reps, 1, 1000) || !this.isIntegerInRange(row.sets, 1, 1000)) {
+            return `${location} Las repeticiones y series deben ser números enteros entre 1 y 1000.`;
           }
 
-          if (row.percentage !== null && row.percentage !== undefined && row.percentage !== ''
+          if (this.hasValue(row.percentage)
             && (!this.isNumber(row.percentage) || Number(row.percentage) < 0 || Number(row.percentage) > 100)) {
-            return `El porcentaje debe estar entre 0 y 100 en ${block.exercise_name}.`;
+            return `${location} El porcentaje debe estar entre 0 y 100.`;
           }
 
-          if (row.rest_seconds !== null && row.rest_seconds !== undefined && row.rest_seconds !== ''
-            && (!this.isNumber(row.rest_seconds) || Number(row.rest_seconds) < 0)) {
-            return `El descanso no puede ser negativo en ${block.exercise_name}.`;
+          if (this.hasValue(row.rest_seconds) && !this.isIntegerInRange(row.rest_seconds, 0, 86400)) {
+            return `${location} El descanso debe ser un número entero entre 0 y 86400 segundos.`;
           }
         }
       }
@@ -654,8 +783,14 @@ export class TrainingFormModalComponent {
     return value !== '' && Number.isFinite(Number(value));
   }
 
-  private isPositiveNumber(value: number | string): boolean {
-    return this.isNumber(value) && Number(value) > 0;
+  private hasValue(value: number | string | null | undefined): value is number | string {
+    return value !== null && value !== undefined && value !== '';
+  }
+
+  private isIntegerInRange(value: number | string | null | undefined, min: number, max: number): boolean {
+    if (!this.hasValue(value)) return false;
+    const number = Number(value);
+    return Number.isInteger(number) && number >= min && number <= max;
   }
 
   private today(): string {

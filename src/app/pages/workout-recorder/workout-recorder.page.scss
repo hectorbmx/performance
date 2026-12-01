@@ -73,3 +73,5 @@ summary{cursor:pointer;font-weight:600;line-height:1.5;}.series-modal-content{pa
 .load-decisions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
 .load-decisions button { border: 0; border-radius: 12px; background: #e8f2ff; color: #0064d2; padding: 12px; min-height: 44px; font-size: 15px; }
 .load-decisions button:disabled { opacity: .45; }
+.set-report { margin: 12px 0; }
+.set-report summary { cursor: pointer; font-size: 0.875rem; }

@@ -28,8 +28,136 @@ select option:checked {
 .rir-help-content{padding:24px;max-width:600px;margin:auto;}
 
 @include athlete.base;
+
+.availability-refresh {
+  display: flex;
+  min-width: 52px;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.availability-refresh ion-icon { font-size: 19px; }
+.availability-refresh:disabled { opacity: 0.45; }
+
+.exercise-discovery {
+  display: grid;
+  gap: 16px;
+}
+
+.muscle-picker, .exercise-results { min-width: 0; }
+.builder-step-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.builder-step-header h2 { margin: 0; }
+.builder-step-header .session-summary { margin: 4px 0 0; }
+.builder-step-toggle {
+  min-height: 34px;
+  padding: 4px 6px;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  text-align: right;
+}
+.body-views { display: flex; justify-content: center; gap: 6px; }
+.body-views button {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+}
+.body-views button[aria-pressed='true'] { background: #dbeafe; color: #1e40af; }
+.routine-body { display: block; height: 164px; width: 100%; margin-top: 8px; }
+.routine-body g { fill: #e2e8f0; stroke: #fff; pointer-events: none; }
+.routine-body g.available { fill: #94a3b8; pointer-events: auto; cursor: pointer; }
+.routine-body g.selected { fill: #2563eb; }
+.routine-progress {
+  display: grid;
+  gap: 3px;
+  padding: 4px 12px calc(6px + var(--ion-safe-area-bottom, 0px));
+  background: var(--ion-background-color, #fff);
+}
+.routine-progress-actions { display: flex; justify-content: space-between; flex-wrap: wrap; }
+.routine-progress p { margin: 0; font-size: 12px; }
+.routine-progress progress { width: 100%; height: 6px; accent-color: #2563eb; }
+.routine-status { margin-bottom: 16px; padding: 10px; border-radius: 10px; background: #f8fafc; color: #17243b; }
+.routine-status h2 { margin: 0 0 8px; font-size: 16px; }
+.routine-badges { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 6px; }
+.routine-badges li { border-radius: 999px; padding: 3px 8px; background: #e2e8f0; font-size: 12px; }
+.routine-exercises li { border-radius: 8px; background: #dcfce7; color: #14532d; }
+.routine-status p { margin: 0; font-size: 12px; }
+.routine-save-status { color: #475569; }
+
+@media (min-width: 680px) {
+  .exercise-discovery { grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr); }
+  .muscle-picker { position: sticky; top: 12px; align-self: start; }
+}
 main { max-width: 760px; padding-inline: 20px; }
 section { border-radius: 20px; padding: 20px; }
 h1 { font-size: 30px; font-weight: 700; letter-spacing: -.6px; }
 input, select, textarea { border-color: #d1d1d6; border-radius: 12px; min-height: 48px; font-size: 16px; }
 .session-summary { color: #68686e; font-size: 14px; }
+
+.candidate-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exercise-demo {
+  max-width: 480px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+
+  ol {
+    padding-inline-start: 22px;
+  }
+
+  li + li {
+    margin-top: 8px;
+  }
+}
+.exercise-discovery.routine-complete { display: block; }
+
+.series-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.series-heading { margin: 0; }
+.series-toggle-icons { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
+.series-confirmed { color: #15803d; font-weight: 700; }
+.series-toggle ion-icon { font-size: 19px; }
+.series-toggle[aria-expanded='true'] ion-icon { transform: rotate(180deg); }
+.series-configuration { padding-top: 8px; }
+.workout-guide { max-width: 520px; padding: 24px; }
+.workout-guide-progress { display: grid; gap: 8px; font-size: 13px; }
+.workout-guide-progress progress { width: 100%; height: 8px; accent-color: #2563eb; }
+.workout-guide-tip { padding: 12px; border-radius: 10px; background: #eff6ff; color: #17243b; }
+.workout-guide-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; }
+.series-load-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.series-load-row label { min-width: 0; font-size: 13px; }
+.series-load-row input, .series-load-row select { min-width: 0; padding-inline: 6px; }

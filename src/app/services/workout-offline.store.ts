@@ -8,6 +8,8 @@ export interface SetValues {
   load_unit: 'kg' | 'lb' | null;
   actual_rir: string | null;
   notes: string | null;
+  pain_reported?: boolean;
+  technique_issue?: boolean;
   performed_at: string;
 }
 export interface RemoteSet extends SetValues { set_uuid: string; revision: number; load_kg: string | null; }
@@ -41,6 +43,7 @@ export interface WorkoutAccount {
   transferred?: string[];
   substitutions?: Record<string,{ operation_id:string; expected_execution_revision:number; target_exercise_uuid:string; replacement:GeneratedWorkoutInput['exercises'][number]; conflict?:boolean; message?:string }>;
   builderDraft?: WorkoutBuilderDraft;
+  builderGuideSeen?: boolean;
   equipmentPreferences?: string[];
   generatedStarts?: Record<string, { requestId: string; payload: GeneratedWorkoutInput }>;
   owner: string; executions: Record<string, LocalExecution>; queue: PendingSet[];
@@ -95,9 +98,21 @@ export function resolveSet(account: WorkoutAccount, execution: string, set: stri
   if (keepLocal) enqueueSet(account, execution, set, values, id, true);
 }
 
+export function exercisesMissingRecords(session: LocalExecution): string[] {
+  return session.execution.prescription.content.sections.flatMap(section => section.exercises)
+    .filter(exercise => exercise.sets.length > 0 && !exercise.sets.some(set => {
+      const status = session.records[set.uuid]?.values.status;
+      return status === 'completed' || status === 'failed';
+    }))
+    .map(exercise => exercise.name);
+}
+
 export function enqueueCompletion(account: WorkoutAccount, execution: string, id: string): void {
   const local = account.executions[execution];
   if (!local || local.execution.status !== 'in_progress' || account.substitutions?.[execution]) throw new Error('La sesiÃ³n estÃ¡ finalizada o tiene una sustituciÃ³n pendiente.');
+  if (!account.closes?.[execution] && exercisesMissingRecords(local).length) {
+    throw new Error('Registra al menos una serie realizada de cada ejercicio antes de finalizar.');
+  }
   account.closes ??= {};
   account.closes[execution] ??= { id, execution, revision: null, sent: false, state: 'pending' };
 }

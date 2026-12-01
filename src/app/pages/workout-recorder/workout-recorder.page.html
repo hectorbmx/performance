@@ -62,6 +62,8 @@
                 <div><strong>{{record.values.actual_rir===null ? '—' : (record.values.actual_rir | number:'1.0-1')}}</strong><span>RIR</span></div>
               </div>
               <p class="record-note" *ngIf="record.values.notes">{{record.values.notes}}</p>
+              <p class="record-note" *ngIf="record.values.pain_reported">Dolor reportado</p>
+              <p class="record-note" *ngIf="record.values.technique_issue">Dificultad técnica reportada</p>
               <div class="set-footer">
               <p class="state" [class.error]="record.sync === 'error' || record.sync === 'conflict'">
                 {{ record.sync === 'synced' ? '✓ Sincronizada' : record.sync === 'pending' ? '◷ Guardada · pendiente de envío' : record.sync === 'conflict' ? 'Conflicto de sincronización' : 'Error al sincronizar' }}
@@ -124,7 +126,12 @@
           <ion-button *ngIf="!close.sent" fill="outline" (click)="cancelCompletion()" [disabled]="busy">Seguir registrando</ion-button>
           <ion-button *ngIf="close.state !== 'pending'" fill="outline" (click)="reviewCompletion()" [disabled]="busy">Revisar sesión del servidor</ion-button>
         </ng-container>
-        <ion-button *ngIf="session.execution.status === 'in_progress' && !closing() && !substitution()" (click)="complete()" [disabled]="busy">Finalizar sesión</ion-button>
+        <ng-container *ngIf="session.execution.status === 'in_progress' && !closing() && !substitution()">
+          <p *ngIf="missingExerciseRecords().length" role="status">
+            Registra al menos una serie realizada de cada ejercicio. Faltan {{ missingExerciseRecords().join(', ') }}.
+          </p>
+          <ion-button (click)="complete()" [disabled]="busy || !!missingExerciseRecords().length">Finalizar sesión</ion-button>
+        </ng-container>
       </section>
     </ng-container>
     <details class="session-picker" [open]="!current()">
@@ -164,13 +171,6 @@
         </div>
         <p role="alert" class="record-error" *ngIf="error">{{error}}</p>
         <form *ngIf="editing && !closing() && !substitution()" (ngSubmit)="save()">
-          <ng-container *ngIf="session.execution.prescription.content.source==='athlete_generated'">
-            <h3 class="form-group-title">Observaciones</h3>
-            <div class="form-group">
-              <label class="form-row toggle-row"><span>Reporto dolor para consultar la sugerencia</span><input type="checkbox" role="switch" name="pain" [(ngModel)]="advisoryPain" (ngModelChange)="advisory=null" [disabled]="busy"></label>
-              <label class="form-row toggle-row"><span>Reporto dificultad técnica</span><input type="checkbox" role="switch" name="technique" [(ngModel)]="advisoryTechnique" (ngModelChange)="advisory=null" [disabled]="busy"></label>
-            </div>
-          </ng-container>
           <ng-container *ngIf="form.status!=='skipped'">
             <h3 class="form-group-title">Carga</h3>
             <div class="form-group">
@@ -209,6 +209,13 @@
           </ng-container>
           <label class="form-group-title" for="series-notes">Notas</label>
           <textarea id="series-notes" class="modal-notes" name="notes" maxlength="2000" placeholder="Añade una nota" [(ngModel)]="form.notes" (ngModelChange)="dirty=true"></textarea>
+          <details class="set-report">
+            <summary>{{ advisoryPain || advisoryTechnique ? 'Editar reporte de la serie' : 'Reportar molestia o dificultad' }}</summary>
+            <div class="form-group">
+              <label class="form-row toggle-row"><span>Sentí dolor</span><input type="checkbox" name="pain" [(ngModel)]="advisoryPain" (ngModelChange)="advisory=null; dirty=true" [disabled]="busy"></label>
+              <label class="form-row toggle-row"><span>Tuve dificultad técnica</span><input type="checkbox" name="technique" [(ngModel)]="advisoryTechnique" (ngModelChange)="advisory=null; dirty=true" [disabled]="busy"></label>
+            </div>
+          </details>
           <ion-button class="modal-save" expand="block" type="submit" [disabled]="busy"><ion-icon name="save-outline" slot="start" aria-hidden="true"></ion-icon>{{busy ? 'Guardando…' : 'Guardar en el dispositivo'}}</ion-button>
           <ion-button class="modal-cancel" expand="block" type="button" fill="clear" (click)="cancel()" [disabled]="busy">Cancelar</ion-button>
         </form>

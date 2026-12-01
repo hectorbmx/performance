@@ -10,6 +10,7 @@ export interface PrescriptionResult {
   reason: string; adjustment: string; basis: { kind: string; value_kg: string; confidence: string; measured_at: string } | null;
 }
 export interface BuilderExercise {
+  configuration_confirmed?: boolean;
   required_equipment?: string[];
   exercise_id: number; name: string; load_mode: string; sets: number; reps_min: number; reps_max: number; target_rir: number;
   rest_seconds: number; unit: 'kg' | 'lb'; increment: string; chosen_load: string | number | null; notes: string;

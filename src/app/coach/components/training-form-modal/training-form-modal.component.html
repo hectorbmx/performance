@@ -1,17 +1,19 @@
-<ion-modal [isOpen]="isOpen" (willDismiss)="cancelDictation()" (didDismiss)="close()">
+<ion-modal [isOpen]="isOpen" [canDismiss]="canDismiss" (willDismiss)="cancelDictation()" (didDismiss)="close()">
   <ng-template>
     <ion-header>
       <ion-toolbar>
         <ion-title>{{ modalTitle }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button fill="clear" (click)="close()">
+          <ion-button fill="clear" (click)="close()" [disabled]="saving">
             <ion-icon slot="icon-only" name="close-outline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="modal-content">
+    <ion-content class="modal-content" [inert]="saving">
+      <p *ngIf="draftStatus" role="status" class="ion-padding-horizontal">{{ draftStatus }}</p>
+      <ion-button *ngIf="hasDraft" fill="clear" size="small" (click)="discardDraft(coverInput)">Descartar borrador</ion-button>
       <section class="form-panel">
         <div class="panel-title">
           <h2>Datos generales</h2>
@@ -370,6 +372,7 @@
           </ion-button>
         </div>
 
+        <p *ngIf="saveError" role="alert" class="ion-text-wrap">{{ saveError }}</p>
         <ion-button expand="block" (click)="createTraining()" [disabled]="saving || !!dictation">
           <ion-spinner *ngIf="saving" slot="start" name="crescent"></ion-spinner>
           <ion-icon *ngIf="!saving" slot="start" name="save-outline"></ion-icon>

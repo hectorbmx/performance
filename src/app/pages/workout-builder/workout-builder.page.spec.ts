@@ -15,6 +15,19 @@ describe('WorkoutBuilderPage',()=>{
     page=TestBed.runInInjectionContext(()=>new WorkoutBuilderPage());TestBed.flushEffects();
   });
   function exercise(id:number):BuilderExercise{return {exercise_id:id,name:'Ejercicio '+id,load_mode:'total_barbell',sets:3,reps_min:8,reps_max:12,target_rir:2,rest_seconds:90,unit:'kg',increment:'2.50',chosen_load:'75',notes:'',suggestion_id:null};}
+  it('shows the empty catalog notice when metadata has no equipment group', async () => {
+    app.withArgs('GET', '/workout-generator/settings').and.resolveTo({
+      data: { generator_enabled: true, feature_enabled: true, executions_enabled: true },
+    });
+    app.withArgs('GET', '/exercise-catalog/meta').and.resolveTo({ data: [] });
+    app.withArgs('GET', '/exercise-catalog?review_status=reviewed&per_page=100').and.resolveTo({ data: [] });
+
+    await page.load();
+
+    expect(page.error).toBeFalsy();
+    expect(page.equipmentOptions).toEqual([]);
+    expect(page.notice).toContain('no hay ejercicios revisados publicados');
+  });
   it('completes pull to refresh even on failure and preserves the draft',async()=>{
     const draft=page.draft;draft.title='Mi borrador';draft.equipment=['barbell'];
     spyOn(page,'load').and.rejectWith(new Error('Offline'));const complete=jasmine.createSpy().and.resolveTo();

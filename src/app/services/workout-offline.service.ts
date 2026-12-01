@@ -149,6 +149,10 @@ export class WorkoutOfflineService {
     const owner = this.requireOwner();
     await this.change(owner, state => { state.builderDraft = structuredClone(draft); if(draft.equipment.length)state.equipmentPreferences=[...draft.equipment]; });
   }
+  async markBuilderGuideSeen(): Promise<void> {
+    const owner = this.requireOwner();
+    await this.change(owner, state => { state.builderGuideSeen = true; });
+  }
   async startGenerated(draft: WorkoutBuilderDraft, body: GeneratedWorkoutInput): Promise<string> {
     if(this.scope()!=='personal')throw new Error('Abre GYM para crear tu rutina personal.');
     const owner = this.requireOwner();

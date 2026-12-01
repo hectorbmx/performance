@@ -2,16 +2,19 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener, computed, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonRefresher, IonRefresherContent, IonModal, IonIcon, ToastController } from '@ionic/angular/standalone';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonRefresher, IonRefresherContent, IonModal, IonIcon, ToastController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { helpCircleOutline } from 'ionicons/icons';
+import { WORKOUT_GUIDE_STEPS } from './workout-guide';
+import { BODY_GROUPS, BODY_SILHOUETTE, BODY_ZONES } from './workout-body-map';
+import { helpCircleOutline, playCircleOutline, refreshOutline, chevronDownOutline } from 'ionicons/icons';
 import type { RefresherCustomEvent } from '@ionic/angular';
 import { WorkoutOfflineService, workoutUuid } from '../../services/workout-offline.service';
+import { EXERCISE_DEMOS, ExerciseDemo } from './exercise-demos.generated';
 import { BuilderExercise, CatalogExercise, GeneratedWorkoutInput, PrescriptionResult, WorkoutBuilderDraft } from '../../services/workout-builder.types';
 
-type Candidate = { id: number; code: string; names: { es: string }; score: number; reasons: string[] };
+type Candidate = { id: number; code: string; names: { es: string }; score: number; reasons: string[]; primary_muscles?: string[]; demo_gif_url?: string | null };
 @Component({
-  selector:'app-workout-builder',standalone:true,imports:[CommonModule,FormsModule,IonBackButton,IonButton,IonButtons,IonContent,IonHeader,IonTitle,IonToolbar,IonRefresher,IonRefresherContent,IonModal,IonIcon],
+  selector:'app-workout-builder',standalone:true,imports:[CommonModule,FormsModule,IonBackButton,IonButton,IonButtons,IonContent,IonHeader,IonFooter,IonTitle,IonToolbar,IonRefresher,IonRefresherContent,IonModal,IonIcon],
   templateUrl:'./workout-builder.page.html',styleUrls:['./workout-builder.page.scss'],
 })
 export class WorkoutBuilderPage {
@@ -27,21 +30,41 @@ export class WorkoutBuilderPage {
   settings: { generator_enabled: boolean; feature_enabled: boolean; executions_enabled:boolean } | null = null;
   equipmentOptions: Array<{code:string;names:{es:string}}> = [];
   candidates: Candidate[] = []; catalog: CatalogExercise[] = [];
+  readonly exerciseDemos = EXERCISE_DEMOS;
+  activeDemo: { name: string; demo?: ExerciseDemo; hostedUrl?: string; playHosted: boolean } | null = null;
+
+  openDemo(candidate: Candidate): void {
+    this.activeDemo = {
+      name: candidate.names.es,
+      demo: this.exerciseDemos[candidate.code],
+      hostedUrl: candidate.demo_gif_url || undefined,
+      playHosted: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    };
+  }
+
+  useBundledDemo(): void {
+    if (this.activeDemo) this.activeDemo.hostedUrl = undefined;
+  }
   equipmentHints:Array<{id:number;name:string;missing:string[]}>=[];
   private draftWrites=0; private draftFailed=false;
   busy = false; error = ''; notice = ''; loadedOwner: string | null = null;
   rmExercise = 0; rmValue: string | number = ''; rmUnit: 'kg'|'lb' = 'kg'; rmDate = new Date().toISOString().slice(0,10); rmConfirmed = false;
   readonly pendingStart = computed(() => !!this.workouts.state()?.generatedStarts?.[this.draft.uuid]);
   constructor() {
-    addIcons({helpCircleOutline});
+    addIcons({helpCircleOutline, playCircleOutline, refreshOutline, chevronDownOutline});
     effect(() => {
       const owner = this.workouts.owner(); const state = this.workouts.state();
       if (owner && state && owner !== this.loadedOwner) {
         this.equipmentExercise=null;this.equipmentRemoval=null;this.equipmentChecks={};
+        this.guideOpen = false;
         this.loadedOwner = owner; this.draft = state.builderDraft ? structuredClone(state.builderDraft) : this.empty();
+        this.expandedSeriesId = null;
+        this.sessionExpanded = !this.draft.region && !this.draft.initial_muscle && !this.draft.exercises.length;
+        this.muscleExpanded = !this.draft.initial_muscle && !this.draft.exercises.length;
         void this.load();
       } else if (!owner) {
         this.equipmentExercise=null;this.equipmentRemoval=null;this.equipmentChecks={};
+        this.guideOpen = false;
         this.loadedOwner = null; this.draft = this.empty(); this.settings=null; this.candidates=[]; this.catalog=[];this.equipmentHints=[]; this.rmValue=''; this.rmConfirmed=false;
       }
     });
@@ -56,6 +79,88 @@ export class WorkoutBuilderPage {
     return {uuid:workoutUuid(),title:'Tren inferior · Hipertrofia',equipment:[],exercise_count:4,exercises:[],acknowledge_short_session:false,pain_reported:false,technique_issue:false};
   }
   get regionLabel():string {return this.draft.region==='upper_body'?'Tren superior':'Tren inferior';}
+  readonly guideSteps = WORKOUT_GUIDE_STEPS;
+  guideOpen = false;
+  guideIndex = 0;
+  private guideOwner: string | null = null;
+  private guideOfferedFor: string | null = null;
+
+  openGuide(): void {
+    this.guideIndex = 0;
+    this.guideOwner = this.workouts.owner();
+    this.guideOpen = true;
+  }
+
+  async dismissGuide(): Promise<void> {
+    this.guideOpen = false;
+    if (!this.guideOwner || this.guideOwner !== this.workouts.owner() || this.workouts.state()?.builderGuideSeen) return;
+    try {
+      await this.workouts.markBuilderGuideSeen();
+    } catch {
+      // The guide is optional. A local storage failure must not block the builder.
+    }
+  }
+
+  private offerGuide(owner: string | null): void {
+    const account = this.workouts.state();
+    if (!owner || !account || this.guideOfferedFor === owner || account.builderGuideSeen
+      || this.draft.exercises.length || Object.values(account.executions ?? {}).some(session =>
+        session.execution.prescription.content.source === 'athlete_generated')) return;
+    this.guideOfferedFor = owner;
+    this.openGuide();
+  }
+
+  expandedSeriesId: number | null = null;
+
+  toggleSeries(exercise: BuilderExercise): void {
+    this.expandedSeriesId = this.expandedSeriesId === exercise.exercise_id ? null : exercise.exercise_id;
+  }
+
+  async editSeries(exercise: BuilderExercise): Promise<void> {
+    exercise.configuration_confirmed = false;
+    await this.changed();
+  }
+
+  async confirmSeries(exercise: BuilderExercise): Promise<void> {
+    exercise.configuration_confirmed = true;
+    this.expandedSeriesId = null;
+    await this.changed();
+  }
+
+  sessionExpanded = true;
+  muscleExpanded = true;
+  bodyView: 'front' | 'back' = 'front';
+  readonly bodySilhouette = BODY_SILHOUETTE;
+  readonly bodyZones = BODY_ZONES;
+  readonly bodyGroups = BODY_GROUPS;
+
+  get visibleCandidates(): Candidate[] {
+    const muscle = this.draft.initial_muscle;
+    if (!muscle) return this.candidates;
+    const codes = BODY_GROUPS[muscle]?.codes ?? [muscle];
+    return this.candidates.filter(candidate => candidate.primary_muscles?.some(code => codes.includes(code)));
+  }
+
+  hasMuscle(code: string): boolean {
+    const codes = BODY_GROUPS[code]?.codes ?? [code];
+    return this.muscleOptions.some(muscle => codes.includes(muscle.code));
+  }
+
+  selectMuscle(code: string): void {
+    if (this.busy || this.pendingStart() || !this.settings?.generator_enabled || !this.settings.feature_enabled) return;
+    this.draft.initial_muscle = code;
+    this.sessionExpanded = false;
+    this.muscleExpanded = false;
+    void this.changed();
+  }
+
+  get individualMuscleOptions(): Array<{code: string; name: string}> {
+    const grouped = Object.entries(BODY_GROUPS)
+      .filter(([key]) => key !== this.draft.initial_muscle)
+      .flatMap(([, group]) => group.codes.filter(code => code !== this.draft.initial_muscle));
+    return this.muscleOptions.filter(muscle => !BODY_GROUPS[muscle.code] && !grouped.includes(muscle.code));
+  }
+
   get muscleOptions():Array<{code:string;name:string}> {
     const groups=new Map<string,string>();
     for(const exercise of this.catalog) {
@@ -68,6 +173,8 @@ export class WorkoutBuilderPage {
     if(this.busy||this.pendingStart())return;
     if(this.draft.exercises.length&&!window.confirm('Cambiar de zona quitará los ejercicios elegidos de este borrador. ¿Continuar?'))return;
     this.draft.region=region;this.draft.initial_muscle='';this.draft.exercises=[];
+    this.muscleExpanded = true;
+    this.bodyView = 'front';
     this.equipmentExercise=null;this.equipmentRemoval=null;this.draft.acknowledge_short_session=false;
     await this.updateSession();
   }
@@ -76,20 +183,23 @@ export class WorkoutBuilderPage {
     await this.changed();await this.refresh();
   }
   async onRefresh(event:RefresherCustomEvent):Promise<void>{
-    try {await this.load();} finally {await event.target.complete();}
+    try {if (!this.busy) await this.load();} finally {await event.target.complete();}
   }
   async load(): Promise<void> {
     await this.action(async () => {
       const owner = this.workouts.owner();
       const settings = await this.workouts.appRequest<{data:{generator_enabled:boolean;feature_enabled:boolean;executions_enabled:boolean}}>('GET','/workout-generator/settings');
-      const meta = await this.workouts.appRequest<{data:{equipment:Array<{code:string;names:{es:string}}>}}>('GET','/exercise-catalog/meta');
+      const meta = await this.workouts.appRequest<{data:{equipment?:Array<{code:string;names:{es:string}}>}}>('GET','/exercise-catalog/meta');
       const catalog = await this.workouts.appRequest<{data:CatalogExercise[];meta?:{last_page:number}}>('GET','/exercise-catalog?review_status=reviewed&per_page=100');
       for(let page=2;page<=(catalog.meta?.last_page??1);page++){
         const next=await this.workouts.appRequest<{data:CatalogExercise[]}>('GET','/exercise-catalog?review_status=reviewed&per_page=100&page='+page);catalog.data.push(...next.data);
       }
       if (this.workouts.owner() !== owner) return;
-      this.settings=settings.data; this.equipmentOptions=meta.data.equipment; this.catalog=catalog.data;
-      if (this.settings.generator_enabled && this.settings.feature_enabled) await this.refreshCandidates();
+      this.settings=settings.data; this.equipmentOptions=meta.data.equipment ?? []; this.catalog=catalog.data;
+      if (this.settings.generator_enabled && this.settings.feature_enabled) {
+        await this.refreshCandidates();
+        if (this.workouts.owner() === owner) this.offerGuide(owner);
+      }
     });
   }
   async changed(): Promise<void> {
@@ -102,14 +212,7 @@ export class WorkoutBuilderPage {
   @HostListener('window:beforeunload',['$event']) beforeUnload(event:BeforeUnloadEvent):void {
     if(this.draftWrites>0||this.draftFailed){event.preventDefault();event.returnValue='';}
   }
-  async unitChanged(exercise:BuilderExercise):Promise<void>{exercise.chosen_load=null;await this.changed();}
-  async contextChanged():Promise<void>{
-    if(this.draft.pain_reported||this.draft.technique_issue) for(const exercise of this.draft.exercises){
-      if(exercise.suggestion?.suggested_load?.value===String(exercise.chosen_load)&&exercise.unit===exercise.suggestion.suggested_load.unit)exercise.chosen_load=null;
-      exercise.suggestion=undefined;exercise.suggestion_id=null;
-    }
-    await this.changed();
-  }
+  async unitChanged(exercise:BuilderExercise):Promise<void>{exercise.chosen_load=null;await this.editSeries(exercise);}
   async toggleEquipment(code:string,event:Event): Promise<void> {
     const checked=(event.target as HTMLInputElement).checked;
     if(!checked){
@@ -125,7 +228,7 @@ export class WorkoutBuilderPage {
   async refresh(): Promise<void> { await this.action(()=>this.refreshCandidates()); }
   private async refreshCandidates(): Promise<void> {
     const response=await this.workouts.appRequest<{data:{candidates:Candidate[];message:string|null}}>('POST','/workout-generator/recommendations',{
-      region:this.draft.region ?? 'lower_body',initial_muscle:this.draft.initial_muscle || null,
+      region:this.draft.region ?? 'lower_body',
       selected_ids:this.draft.exercises.map(e=>e.exercise_id),equipment:this.draft.equipment,exercise_count:this.draft.exercise_count,discover_equipment:true,
     });
     this.candidates=response.data.candidates;
@@ -162,12 +265,14 @@ export class WorkoutBuilderPage {
   private async commitExercise(exercise:CatalogExercise,equipment:string[]):Promise<void>{
     if(this.pendingStart()||this.draft.exercises.some(e=>e.exercise_id===exercise.id))return;
     const response=await this.workouts.appRequest<{data:PrescriptionResult}>('POST','/workout-generator/prescription',{
-      region:this.draft.region ?? 'lower_body',exercise_id:exercise.id,equipment,pain_reported:this.draft.pain_reported,technique_issue:this.draft.technique_issue,
+      region:this.draft.region ?? 'lower_body',exercise_id:exercise.id,equipment,
     });
     this.draft.equipment=equipment;
     this.draft.exercises.push({exercise_id:exercise.id,name:exercise.names.es,load_mode:exercise.load_mode,...response.data.prescribed,
       required_equipment:this.requiredEquipment(exercise).map(t=>t.code),
       unit:'kg',increment:'2.50',chosen_load:response.data.suggested_load?.value??null,notes:'',suggestion_id:response.data.suggestion_id,suggestion:response.data});
+    this.sessionExpanded = false;
+    this.muscleExpanded = false;
     await this.changed();await this.refreshCandidates();
   }
   async confirmEquipmentRemoval():Promise<void>{
@@ -188,7 +293,6 @@ export class WorkoutBuilderPage {
       const response=await this.workouts.appRequest<{data:PrescriptionResult}>('POST','/workout-generator/prescription',{
         region:this.draft.region ?? 'lower_body',exercise_id:exercise.exercise_id,equipment:this.draft.equipment,sets:exercise.sets,reps_min:exercise.reps_min,reps_max:exercise.reps_max,
         target_rir:exercise.target_rir,rest_seconds:exercise.rest_seconds,unit:exercise.unit,increment:exercise.increment,
-        pain_reported:this.draft.pain_reported,technique_issue:this.draft.technique_issue,
       });
       exercise.suggestion=response.data; exercise.suggestion_id=response.data.suggestion_id;
       await this.changed();
@@ -197,7 +301,7 @@ export class WorkoutBuilderPage {
   async accept(exercise:BuilderExercise): Promise<void> {
     if(this.pendingStart()) return;
     if(exercise.suggestion?.suggested_load) {
-      exercise.chosen_load=exercise.suggestion.suggested_load.value; exercise.unit=exercise.suggestion.suggested_load.unit; await this.changed();
+      exercise.chosen_load=exercise.suggestion.suggested_load.value; exercise.unit=exercise.suggestion.suggested_load.unit; await this.editSeries(exercise);
     }
   }
   inlineRmExercise:number|null=null;
@@ -222,11 +326,33 @@ export class WorkoutBuilderPage {
         const response=await this.workouts.appRequest<{data:PrescriptionResult}>('POST','/workout-generator/prescription',{
           region:this.draft.region ?? 'lower_body',exercise_id:exercise.exercise_id,equipment:this.draft.equipment,sets:exercise.sets,reps_min:exercise.reps_min,reps_max:exercise.reps_max,
           target_rir:exercise.target_rir,rest_seconds:exercise.rest_seconds,unit:exercise.unit,increment:exercise.increment,
-          pain_reported:this.draft.pain_reported,technique_issue:this.draft.technique_issue,
         });exercise.suggestion=response.data;exercise.suggestion_id=response.data.suggestion_id;await this.changed();
       }
     });
   }
+  get selectedMuscleName(): string {
+    const code = this.draft.initial_muscle ?? '';
+    return BODY_GROUPS[code]?.name ?? this.muscleOptions.find(muscle => muscle.code === code)?.name ?? '';
+  }
+
+  get canStartRoutine(): boolean {
+    const count = this.draft.exercises.length;
+    return count >= 3 || (this.canUseShortRoutine && this.draft.acknowledge_short_session);
+  }
+
+  get canUseShortRoutine(): boolean {
+    const selected = this.draft.exercises.length;
+    if (!selected || selected >= 3) return false;
+    const missingEquipment = new Set(this.equipmentHints.map(hint => hint.id));
+    return selected + this.candidates.filter(candidate => !missingEquipment.has(candidate.id)).length < 3;
+  }
+
+  get draftSaveStatus(): string {
+    if (this.draftWrites) return 'Guardando en el dispositivo…';
+    if (this.draftFailed) return 'Hay cambios sin guardar';
+    return this.workouts.state()?.builderDraft?.uuid === this.draft.uuid ? 'Guardado en el dispositivo' : '';
+  }
+
   async prepare(): Promise<void> {
     await this.action(async()=>{
       if(!this.draft.exercises.length) throw new Error('Elige los ejercicios de tu sesión.');

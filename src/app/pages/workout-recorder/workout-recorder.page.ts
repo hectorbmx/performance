@@ -8,7 +8,7 @@ import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonTitle, 
 import { addIcons } from 'ionicons';
 import { repeatOutline, speedometerOutline, timeOutline, informationCircleOutline, saveOutline } from 'ionicons/icons';
 import { WorkoutOfflineService } from '../../services/workout-offline.service';
-import { PrescribedSet, SetValues } from '../../services/workout-offline.store';
+import { exercisesMissingRecords, PrescribedSet, SetValues } from '../../services/workout-offline.store';
 
 @Component({
   selector: 'app-workout-recorder', standalone: true,
@@ -50,6 +50,10 @@ export class WorkoutRecorderPage {
   replacementTarget:string|null=null; replacementOptions:Array<{id:number;names:{es:string};reasons:string[]}>=[];
   replacementId=0;
   readonly closing = computed(() => this.workouts.state()?.closes?.[this.selected() ?? ''] ?? null);
+  readonly missingExerciseRecords = computed(() => {
+    const session = this.current();
+    return session ? exercisesMissingRecords(session) : [];
+  });
   readonly completionCounts = computed(() => {
     const session = this.current();
     const prescribed = session?.execution.prescription.content.sections.reduce((total, s) => total + s.exercises.reduce((n, e) => n + e.sets.length, 0), 0) ?? 0;
@@ -157,7 +161,9 @@ export class WorkoutRecorderPage {
     if (saved) this.form = { ...this.form, ...saved, actual_reps: saved.actual_reps ?? '', actual_load: saved.actual_load ?? '',
       actual_rir: saved.actual_rir ?? '', load_unit: saved.load_unit ?? 'kg', notes: saved.notes ?? '' };
     if(this.form.load_mode==='unknown')this.form.load_mode=this.editingLoadMode;
-    this.editing = set.uuid; this.dirty = false; this.error = ''; this.message = '';this.advisory=null;this.advisoryPain=false;this.advisoryTechnique=false;
+    this.editing = set.uuid; this.dirty = false; this.error = ''; this.message = '';this.advisory=null;
+    this.advisoryPain = saved?.pain_reported ?? false;
+    this.advisoryTechnique = saved?.technique_issue ?? false;
   }
   cancel(): void { if (this.canDeactivate()) { this.editing = null; this.dirty = false; } }
   effortChanged(event:Event):void {
@@ -169,10 +175,16 @@ export class WorkoutRecorderPage {
     const session=this.current();if(!session||!this.editing)return;
     const exercise=this.sections().flatMap(s=>s.exercises).find(e=>e.sets.some(set=>set.uuid===this.editing));
     const set=exercise?.sets.find(set=>set.uuid===this.editing);if(!exercise?.workout_exercise_id||!set)return;
+    const latest = exercise.sets.filter(series => series.uuid !== this.editing)
+      .map(series => session.records[series.uuid]?.values)
+      .filter((values): values is SetValues => !!values)
+      .sort((a, b) => Date.parse(b.performed_at) - Date.parse(a.performed_at))[0];
     await this.action(async()=>{this.advisory=null;this.advisory=(await this.workouts.appRequest<{data:PrescriptionResult}>('POST','/workout-generator/prescription',{
       exercise_id:exercise.workout_exercise_id,equipment:session.execution.prescription.content.equipment??[],sets:exercise.sets.length,
       reps_min:set.prescribed.reps_min,reps_max:set.prescribed.reps_max,target_rir:set.prescribed.rir??2,rest_seconds:set.prescribed.rest_seconds??90,
-      unit:this.form.load_unit,increment:this.advisoryIncrement,pain_reported:this.advisoryPain,technique_issue:this.advisoryTechnique,
+      unit:this.form.load_unit,increment:this.advisoryIncrement,
+      pain_reported:this.advisoryPain || !!latest?.pain_reported,
+      technique_issue:this.advisoryTechnique || !!latest?.technique_issue,
     })).data;});
   }
   belowTarget():boolean {
@@ -203,6 +215,7 @@ export class WorkoutRecorderPage {
       actual_reps: skipped ? null : Number(reps), actual_load: hasLoad ? load : null,
       load_unit: hasLoad ? this.form.load_unit : null, actual_rir: skipped || !rir ? null : rir,
       notes: this.form.notes.trim() || null, performed_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      pain_reported: this.advisoryPain, technique_issue: this.advisoryTechnique,
     };
     const set = this.editing;
     await this.action(async () => {
@@ -243,7 +256,7 @@ export class WorkoutRecorderPage {
   async reviewSubstitution():Promise<void>{const uuid=this.selected();if(uuid)await this.action(()=>this.workouts.reviewSubstitution(uuid));}
   async complete(): Promise<void> {
     const uuid = this.selected();
-    if (!uuid || !this.canDeactivate()) return;
+    if (!uuid || this.missingExerciseRecords().length || !this.canDeactivate()) return;
     const counts = this.completionCounts();
     if (!window.confirm(`¿Finalizar esta sesión? Hay ${counts.missing} series sin registrar. Se conservarán tal como están y el cierre se enviará después de las series pendientes.`)) return;
     await this.action(async () => {
