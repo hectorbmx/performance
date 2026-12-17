@@ -7,6 +7,7 @@ export interface SetValues {
   actual_load: string | null;
   load_unit: 'kg' | 'lb' | null;
   actual_rir: string | null;
+  actual_rest_seconds?: number | null;
   notes: string | null;
   pain_reported?: boolean;
   technique_issue?: boolean;

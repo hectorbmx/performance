@@ -1,3 +1,4 @@
+import { dictateOnIos } from './ios-dictation';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, NgZone, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -75,7 +76,7 @@ interface DictationSession {
   selector: 'app-training-form-modal',
   standalone: true,
   templateUrl: './training-form-modal.component.html',
-  styleUrls: ['./training-form-modal.component.scss'],
+  styleUrls: ['./training-form-modal.component.scss', './assignment.scss', './lifting.scss'],
   imports: [
     CommonModule,
     FormsModule,
@@ -99,6 +100,10 @@ interface DictationSession {
 })
 export class TrainingFormModalComponent {
   @Input() isOpen = false;
+  @Input() contentOnly = false;
+  @Input() sectionAction: 'add' | 'edit' | 'remove' | null = null;
+  @Input() sectionId?: number;
+  private scrollIndex = -1;
   @Input() editMode = false;
   @Input() initialTraining: CoachTrainingPayload | null = null;
   @Input() presetClientId: number | null = null;
@@ -164,10 +169,31 @@ export class TrainingFormModalComponent {
       this.applyAssignmentPreset();
       this.saveError = '';
       this.restoreDraft();
+      this.scrollIndex = -1;
+      if (this.contentOnly && this.sectionAction) {
+        if (this.sectionAction === 'add') {
+          this.addSection();
+          this.scrollIndex = this.form.sections.length - 1;
+        } else {
+          const index = this.form.sections.findIndex(section => section.id === this.sectionId);
+          if (index < 0) this.saveError = 'La sección ya no está en el borrador. Revisa los cambios antes de guardar.';
+          else if (this.sectionAction === 'remove') {
+            if (this.form.sections.length > 1) this.removeSection(index);
+            else this.saveError = 'Debe quedar al menos una sección.';
+            this.scrollIndex = Math.min(index, this.form.sections.length - 1);
+          } else this.scrollIndex = index;
+        }
+      }
       if (!this.meta) {
         await this.loadMeta();
       }
     }
+  }
+
+  showSelectedSection(event: Event) {
+    if (this.scrollIndex < 0) return;
+    const modal = event.target as HTMLElement;
+    modal.querySelectorAll('.section-card')[this.scrollIndex]?.scrollIntoView({block: 'start'});
   }
 
   close() {
@@ -190,7 +216,7 @@ export class TrainingFormModalComponent {
 
   private restoreDraft(): void {
     const coachId = this.auth.coach()?.id ?? this.auth.user()?.id;
-    const scope = this.editMode ? `edit:${this.initialTraining?.id}` : `create:${this.presetClientId ?? 0}`;
+    const scope = this.editMode ? `${this.contentOnly ? 'content' : 'edit'}:${this.initialTraining?.id}` : `create:${this.presetClientId ?? 0}`;
     this.draftKey = this.auth.actorType() === 'coach' && coachId ? authStorageKey(`coach_training_draft:v1:${coachId}:${scope}`) : null;
     this.draftStatus = '';
     this.hasDraft = false;
@@ -431,6 +457,20 @@ export class TrainingFormModalComponent {
     block.rows = [...(block.rows ?? []), this.emptyLiftingRow()];
   }
 
+  revealLiftingItem(event: Event, newExercise = false): void {
+    const button = event.currentTarget as HTMLElement;
+    const anchor = newExercise ? button.closest('.lifting-builder') : button.closest('.lifting-actions');
+    requestAnimationFrame(() => {
+      if (!anchor?.isConnected) return;
+      if (newExercise) {
+        anchor.querySelector('.lifting-block:last-of-type')?.scrollIntoView({ block: 'start' });
+      } else {
+        anchor.scrollIntoView({ block: 'nearest' });
+        anchor.previousElementSibling?.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
   removeLiftingRow(block: CoachTrainingLiftingBlockPayload, index: number): void {
     block.rows = (block.rows ?? []).filter((_, rowIndex) => rowIndex !== index);
   }
@@ -497,6 +537,10 @@ export class TrainingFormModalComponent {
     if (this.dictation !== session) return '';
     if (permission.speechRecognition !== 'granted') {
       throw new Error('Permite el acceso al micrófono y al reconocimiento de voz en los ajustes de la app.');
+    }
+
+    if (Capacitor.getPlatform() === 'ios') {
+      return dictateOnIos(SpeechRecognition, session, () => this.dictation === session);
     }
 
     session.stop = () => SpeechRecognition.stop();
@@ -579,7 +623,7 @@ export class TrainingFormModalComponent {
       }
 
       const training = this.editMode && this.form.id
-        ? await this.trainingsApi.update(this.form.id, payload)
+        ? await this.trainingsApi.update(this.form.id, payload, this.contentOnly)
         : await this.trainingsApi.store(payload);
       this.clearSavedDraft(draftKey, draftSnapshot);
       this.saving = false;
@@ -632,12 +676,12 @@ export class TrainingFormModalComponent {
   private validateForm(): string | null {
     if (!this.form.title.trim()) return 'El titulo es requerido.';
     if (this.form.title.trim().length > 150) return 'El título admite hasta 150 caracteres.';
-    if (!this.form.scheduled_at) return 'La fecha es requerida.';
+    if (!this.contentOnly && !this.form.scheduled_at) return 'La fecha es requerida.';
     if (this.hasValue(this.form.duration_minutes) && !this.isIntegerInRange(this.form.duration_minutes, 1, 600)) {
       return 'La duración debe ser un número entero entre 1 y 600 minutos.';
     }
     if (this.form.sections.length === 0) return 'Agrega al menos una sección.';
-    if (this.form.visibility === 'assigned') {
+    if (!this.contentOnly && this.form.visibility === 'assigned') {
       const hasClients = (this.form.assigned_client_ids?.length ?? 0) > 0;
       const hasGroups = (this.form.assigned_group_ids?.length ?? 0) > 0;
       if (!hasClients && !hasGroups) return 'Asigna al menos un atleta o grupo.';

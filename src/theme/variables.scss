@@ -1,2 +1,70 @@
 // For information on how to create your own theme, please refer to:
 // https://ionicframework.com/docs/theming/
+:root {
+  color-scheme: light;
+  --app-bg: #f2f2f7;
+  --app-card: #fff;
+  --app-surface: #f5f5fa;
+  --app-text: #1c1c1e;
+  --app-muted: #68686e;
+  --app-border: #e5e5ea;
+  --app-primary: #007aff;
+}
+
+:root.ion-palette-dark {
+  color-scheme: dark;
+  --app-bg: #000;
+  --app-card: #1c1c1e;
+  --app-surface: #2c2c2e;
+  --app-text: #f2f2f7;
+  --app-muted: #aeaeb2;
+  --app-border: #38383a;
+  --app-primary: #0a84ff;
+  --app-action-bg: #1664c0;
+  --ion-background-color: var(--app-bg);
+  --ion-background-color-rgb: 0, 0, 0;
+  --ion-text-color: var(--app-text);
+  --ion-text-color-rgb: 242, 242, 247;
+  --ion-card-background: var(--app-card);
+  --ion-item-background: var(--app-card);
+  --ion-toolbar-background: var(--app-card);
+  --ion-border-color: var(--app-border);
+
+  // Athlete screens keep their original light colors as local fallbacks.
+  --athlete-bg: var(--app-bg);
+  --athlete-card: var(--app-card);
+  --athlete-surface: var(--app-surface);
+  --athlete-border: var(--app-border);
+  --athlete-text: var(--app-text);
+  --athlete-muted: var(--app-muted);
+  --athlete-primary-rgb: 10, 132, 255;
+  --athlete-link: #75baff;
+  --athlete-blue-soft: #142f4e;
+  --athlete-success: #77e5a3;
+  --athlete-success-soft: #103b2a;
+  --athlete-danger: #ff918b;
+  --athlete-danger-soft: #482126;
+  --athlete-warning: #ffce70;
+  --athlete-warning-soft: #403217;
+  --athlete-purple: #d3b4ff;
+  --athlete-purple-soft: #382853;
+  --athlete-tabs: rgba(28, 28, 30, .94);
+
+  --coach-bg: var(--app-bg);
+  --coach-header: #121c31;
+  --coach-card: var(--app-card);
+  --coach-surface: var(--app-surface);
+  --coach-text: var(--app-text);
+  --coach-muted: var(--app-muted);
+  --coach-border: var(--app-border);
+  --coach-link: #93baff;
+  --coach-blue-soft: #1a3054;
+  --coach-success: #77e5a3;
+  --coach-success-soft: #103b2a;
+  --coach-danger: #ff918b;
+  --coach-danger-soft: #482126;
+  --coach-warning: #ffce70;
+  --coach-warning-soft: #403217;
+  --coach-purple: #d3b4ff;
+  --coach-purple-soft: #382853;
+}

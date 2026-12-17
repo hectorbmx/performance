@@ -1,6 +1,6 @@
 :host {
-  --bg: #0b0f16;
-  --card: rgba(255, 255, 255, 0.06);
+  --bg: var(--athlete-bg, #0b0f16);
+  --card: var(--athlete-card, rgba(255, 255, 255, 0.06));
   --card2: rgba(255, 255, 255, 0.08);
   --stroke: rgba(255, 255, 255, 0.08);
   --text: rgba(255, 255, 255, 0.92);

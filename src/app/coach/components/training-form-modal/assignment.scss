@@ -1,0 +1,157 @@
+// ============================================
+// Asignación
+// ============================================
+.assignment-note {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ios-blue-soft);
+  color: var(--ios-blue);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.assignment-field {
+  margin: 0 0 12px;
+}
+
+.assignment-field-label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--coach-muted, #475569);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.assignment-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.assignment-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 7px 28px 7px 10px;
+  border: 1px solid var(--coach-border, #bfdbfe);
+  border-radius: 18px;
+  background: var(--coach-blue-soft, #eff6ff);
+  color: var(--coach-link, #1e3a8a);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.assignment-pill button {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--coach-border, #bfdbfe);
+  border-radius: 50%;
+  background: var(--coach-card, #ffffff);
+  color: var(--coach-link, #2563eb);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.assignment-pill button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.assignment-picker-content {
+  --background: var(--ios-bg);
+  padding: 16px;
+}
+
+.assignment-search {
+  margin: 4px 0 12px;
+  --background: rgba(118, 118, 128, 0.12);
+  --color: var(--ios-label);
+  --placeholder-color: var(--ios-tertiary);
+  --padding-start: 12px;
+  border-radius: 10px;
+}
+
+.assignment-client-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 1px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ios-card);
+  color: var(--ios-label);
+
+  &:first-of-type {
+    border-radius: var(--ios-radius) var(--ios-radius) 0 0;
+  }
+
+  &:last-of-type {
+    border-radius: 0 0 var(--ios-radius) var(--ios-radius);
+  }
+
+  input {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    accent-color: var(--ios-blue);
+  }
+
+  span {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  strong {
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  small {
+    overflow: hidden;
+    color: var(--ios-tertiary);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.assignment-empty {
+  margin: 18px 4px;
+  color: var(--ios-tertiary);
+  font-size: 14px;
+  text-align: center;
+}
+
+// ============================================
+// Móvil
+// ============================================
+@media (max-width: 420px) {
+  .two-col {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .general-select-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .general-inline-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+}

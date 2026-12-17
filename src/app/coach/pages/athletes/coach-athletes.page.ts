@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { AppearanceToggleComponent } from '../../../components/appearance-toggle.component';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -41,8 +42,9 @@ import {
   selector: 'app-coach-athletes',
   standalone: true,
   templateUrl: './coach-athletes.page.html',
-  styleUrls: ['./coach-athletes.page.scss'],
+  styleUrls: ['./coach-athletes.page.scss', '../coach-surface.scss'],
   imports: [
+    AppearanceToggleComponent,
     CommonModule,
     FormsModule,
     IonButton,

@@ -20,6 +20,26 @@ describe('WorkoutRecorderPage save confirmation', () => {
     TestBed.flushEffects(); page.selected.set('execution'); page.editing = 'set'; page.dirty = true;
     page.form.actual_reps = 10;
   });
+  it('accepts whole and half units and normalizes decimal commas', async () => {
+    page.form.load_mode = 'total_barbell';
+    page.form.actual_load = '20,5';
+    page.adjustWeight(-0.5);
+    expect(page.loadText).toBe('20');
+    page.adjustWeight(0.5);
+    expect(page.loadText).toBe('20.5');
+    page.form.actual_load = '20,5';
+    await page.save();
+    expect(save.calls.mostRecent().args[2].actual_load).toBe('20.5');
+  });
+  it('rejects hundredths and out-of-range weights without rounding', async () => {
+    page.form.load_mode = 'per_dumbbell';
+    for (const value of ['0.01', '12.25', '-1', '10000.5']) {
+      page.form.actual_load = value;
+      await page.save();
+      expect(save).not.toHaveBeenCalled();
+      expect(page.form.actual_load).toBe(value);
+    }
+  });
   it('rejects incompatible barbell values before adding them to the offline queue',async()=>{
     page.editingAllowsBarbell=false;page.form.load_mode='total_barbell';page.form.actual_load=0;
     await page.save();expect(save).not.toHaveBeenCalled();expect(page.dirty).toBeTrue();expect(page.error).toContain('Sin carga registrada');
@@ -72,6 +92,32 @@ describe('WorkoutRecorderPage save confirmation', () => {
 });
 
 describe('Workout execution layout',()=>{
+  it('numbers across sections, folds finished exercises and exposes sync errors', () => {
+    const exercise = (uuid: string) => ({uuid,sets:[{uuid}]});
+    const state = signal<any>({executions:{execution:{
+      records:{a:{sync:'synced',values:{status:'completed'}}},
+      execution:{status:'in_progress',prescription:{content:{sections:[
+        {exercises:[exercise('a')]}, {exercises:[exercise('b'),exercise('c')]}
+      ]}}}
+    }},queue:[]});
+    TestBed.configureTestingModule({providers:[
+      provideRouter([]),
+      {provide:WorkoutOfflineService,useValue:{state,owner:signal('owner')}},
+    ]});
+    const page = TestBed.runInInjectionContext(() => new WorkoutRecorderPage());
+    page.selected.set('execution');
+    expect(page.exerciseInfo()['a'].collapsed).toBeTrue();
+    expect(page.exerciseInfo()['b'].number).toBe(2);
+    expect(page.exerciseInfo()['b'].active).toBeTrue();
+    expect(page.exerciseInfo()['c'].active).toBeFalse();
+    page.toggleExercise('a');
+    expect(page.exerciseInfo()['a'].collapsed).toBeFalse();
+    page.toggleExercise('a');
+    const changed = structuredClone(state());
+    changed.executions.execution.records.a.sync = 'conflict';
+    state.set(changed);
+    expect(page.exerciseInfo()['a'].collapsed).toBeFalse();
+  });
   it('shows execution first, hides local history and opens series registration in a modal',async()=>{
     const state=signal<any>({executions:{execution:{records:{},execution:{uuid:'execution',status:'in_progress',started_at:'2026-11-15T12:00:00Z',
       prescription:{content:{title:'Piernas',sections:[{uuid:'section',name:'Rutina personalizada',exercises:[{uuid:'exercise',name:'Sentadilla',notes:null,
@@ -85,6 +131,11 @@ describe('Workout execution layout',()=>{
     const fixture=TestBed.createComponent(WorkoutRecorderPage);fixture.componentInstance.selected.set('execution');fixture.detectChanges();
     const main=fixture.nativeElement.querySelector('main');expect(main.querySelector('section h2').textContent).toContain('Rutina personalizada');
     expect(main.textContent).not.toContain('Historial en este dispositivo');expect(main.querySelector('form')).toBeNull();
+    main.querySelector('.rir-trigger').click();fixture.detectChanges();
+    expect(fixture.componentInstance.rirHelp).toEqual({target:2,reps:8});
+    expect(fixture.nativeElement.querySelector('.rir-help').isOpen).toBeTrue();
+    expect(fixture.componentInstance.editing).toBeNull();
+    fixture.componentInstance.rirHelp=null;fixture.detectChanges();
     main.querySelector('.set .register-button').click();fixture.detectChanges();expect(fixture.componentInstance.editing).toBe('set');
     expect(fixture.nativeElement.querySelector('ion-modal').isOpen).toBeTrue();
     fixture.componentInstance.dirty=false;fixture.componentInstance.editing=null;fixture.detectChanges();fixture.destroy();

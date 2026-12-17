@@ -28,21 +28,21 @@
 .ghost-action {
   display: grid;
   place-items: center;
-  background: #ffffff;
-  color: #2563eb;
+  background: var(--coach-card, #ffffff);
+  color: var(--coach-link, #2563eb);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .empty-card {
   padding: 18px;
   border-radius: 8px;
-  background: #ffffff;
-  color: #64748b;
+  background: var(--coach-card, #ffffff);
+  color: var(--coach-muted, #64748b);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 
   h2 {
     margin: 0 0 6px;
-    color: #111827;
+    color: var(--coach-text, #111827);
     font-size: 17px;
   }
 
@@ -53,15 +53,15 @@
 }
 
 .modal-content {
-  --background: #f6f8fb;
+  --background: var(--coach-bg, #f6f8fb);
 }
 
 .plan-form {
   padding: 16px;
 
   ion-item {
-    --background: #ffffff;
-    --color: #111827;
+    --background: var(--coach-card, #ffffff);
+    --color: var(--coach-text, #111827);
     --border-radius: 8px;
     --highlight-color-focused: #22c55e;
     --padding-start: 12px;
@@ -70,28 +70,28 @@
     ion-input,
     ion-textarea,
     ion-select {
-      --color: #111827;
+      --color: var(--coach-text, #111827);
       --placeholder-color: #94a3b8;
-      color: #111827;
+      color: var(--coach-text, #111827);
     }
   }
 
   ion-label {
-    color: #111827;
+    color: var(--coach-text, #111827);
   }
 
   ion-input,
   ion-select,
   ion-textarea {
-    --color: #111827;
-    --placeholder-color: #64748b;
+    --color: var(--coach-text, #111827);
+    --placeholder-color: var(--coach-muted, #64748b);
   }
 
   ion-segment {
     margin-bottom: 10px;
-    --background: #e5e7eb;
-    --color: #334155;
-    --color-checked: #111827;
+    --background: var(--coach-surface, #e5e7eb);
+    --color: var(--coach-text, #334155);
+    --color-checked: var(--coach-text, #111827);
     border-radius: 8px;
   }
 }
@@ -109,7 +109,7 @@
 .submit-btn {
   width: 100%;
   margin-top: 8px;
-  background: #111827;
+  background: var(--coach-card, #111827);
   color: #ffffff;
 
   &:disabled {

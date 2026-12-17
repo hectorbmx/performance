@@ -1,16 +1,16 @@
 @use '../coach-refresh' as refresh;
 .coach-content {
-  --background: #f6f8fb;
+  --background: var(--coach-bg, #f6f8fb);
 }
 
 ion-toolbar {
-  --background: #0f172a;
+  --background: var(--coach-header, #0f172a);
   --color: #ffffff;
 }
 
 .hero {
   padding: 22px 18px;
-  background: #0f172a;
+  background: var(--coach-header, #0f172a);
   color: #ffffff;
 
   h1 {
@@ -21,7 +21,7 @@ ion-toolbar {
 
   p {
     margin: 0;
-    color: #cbd5e1;
+    color: var(--coach-muted, #cbd5e1);
     font-size: 14px;
   }
 }
@@ -37,7 +37,7 @@ ion-toolbar {
   padding: 14px 18px 6px;
 
   ion-segment {
-    --background: #e5e7eb;
+    --background: var(--coach-surface, #e5e7eb);
     border-radius: 8px;
   }
 }
@@ -54,8 +54,8 @@ ion-toolbar {
   padding: 10px 0;
   border: 0;
   border-radius: 8px;
-  background: #ffffff;
-  color: #64748b;
+  background: var(--coach-card, #ffffff);
+  color: var(--coach-muted, #64748b);
 
   strong,
   span {
@@ -63,7 +63,7 @@ ion-toolbar {
   }
 
   strong {
-    color: #111827;
+    color: var(--coach-text, #111827);
     font-size: 18px;
   }
 
@@ -115,7 +115,7 @@ ion-toolbar {
   padding: 14px;
   margin-bottom: 10px;
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--coach-card, #ffffff);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
   cursor: pointer;
 }
@@ -129,7 +129,7 @@ ion-toolbar {
   align-items: center;
 
   ion-spinner {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
   }
 }
 
@@ -139,8 +139,8 @@ ion-toolbar {
   display: grid;
   place-items: center;
   border-radius: 8px;
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--coach-blue-soft, #dbeafe);
+  color: var(--coach-link, #2563eb);
 }
 
 .main {
@@ -157,24 +157,24 @@ ion-toolbar {
 
 h2 {
   margin: 0;
-  color: #111827;
+  color: var(--coach-text, #111827);
   font-size: 16px;
 }
 
 p {
   margin: 5px 0 10px;
-  color: #64748b;
+  color: var(--coach-muted, #64748b);
   font-size: 13px;
 }
 
 .date {
-  color: #2563eb;
+  color: var(--coach-link, #2563eb);
   font-size: 12px;
   font-weight: 700;
 }
 
 .meta {
-  color: #334155;
+  color: var(--coach-text, #334155);
   font-size: 12px;
 
   span {

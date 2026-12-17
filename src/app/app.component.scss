@@ -1,0 +1,15 @@
+.rest-shortcut {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 14px;
+  bottom: calc(80px + var(--ion-safe-area-bottom, 0px));
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 24px;
+  color: white;
+  background: var(--app-action-bg, #0064d2);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 18px #0003;
+}

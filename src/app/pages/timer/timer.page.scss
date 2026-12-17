@@ -1,18 +1,17 @@
-@use '../../athlete-design' as athlete;
 :host {
-  --app-bg: #eef2f7;
-  --panel: #fff;
-  --line: #b8c3d4;
-  --ink: #020817;
-  --muted: #64748b;
-  --blue: #0a3ea8;
-  --blue-soft: #dbe8ff;
+  --app-bg: var(--athlete-surface, #eef2f7);
+  --panel: var(--athlete-card, #fff);
+  --line: var(--athlete-border, #b8c3d4);
+  --ink: var(--athlete-text, #020817);
+  --muted: var(--athlete-muted, #64748b);
+  --blue: var(--athlete-link, #0a3ea8);
+  --blue-soft: var(--athlete-blue-soft, #dbe8ff);
 }
 
 .timer-header ion-toolbar {
-  --background: #fff;
+  --background: var(--athlete-card, #fff);
   --color: var(--ink);
-  --border-color: #e5e7eb;
+  --border-color: var(--athlete-border, #e5e7eb);
   min-height: 64px;
 }
 
@@ -51,15 +50,15 @@
 
   .subtitle {
     margin: 8px 0 0;
-    color: #334155;
+    color: var(--athlete-text, #334155);
     font-size: 16px;
   }
 }
 
 .status-pill {
   flex: 0 0 auto;
-  border: 1px solid #dbeafe;
-  background: #eff6ff;
+  border: 1px solid var(--athlete-blue-soft, #dbeafe);
+  background: var(--athlete-blue-soft, #eff6ff);
   color: var(--blue);
   border-radius: 999px;
   padding: 8px 12px;
@@ -68,7 +67,7 @@
 
   &.status-running {
     border-color: #bbf7d0;
-    background: #f0fdf4;
+    background: var(--athlete-success-soft, #f0fdf4);
     color: #16a34a;
   }
 }
@@ -125,8 +124,8 @@
   ion-segment-button {
     min-height: 42px;
     --border-radius: 10px;
-    --indicator-color: #fff;
-    --color: #475569;
+    --indicator-color: var(--athlete-card, #fff);
+    --color: var(--athlete-muted, #475569);
     --color-checked: var(--blue);
     font-weight: 800;
     letter-spacing: 0;
@@ -144,7 +143,7 @@
 
 .timer-display {
   min-height: 320px;
-  border: 1px solid #1d4ed8;
+  border: 1px solid var(--athlete-link, #1d4ed8);
   border-radius: 14px;
   background: #0f172a;
   display: grid;
@@ -154,7 +153,7 @@
   text-align: center;
 
   &.timer-secondary {
-    border-color: #c2410c;
+    border-color: var(--athlete-warning, #c2410c);
     background: #1c1917;
   }
 
@@ -182,10 +181,10 @@
 
   span,
   strong {
-    border: 1px solid #dbeafe;
+    border: 1px solid var(--athlete-blue-soft, #dbeafe);
     border-radius: 999px;
-    background: #fff;
-    color: #0b3b8f;
+    background: var(--athlete-card, #fff);
+    color: var(--athlete-link, #0b3b8f);
     padding: 8px 12px;
     font-size: 12px;
     font-weight: 800;
@@ -194,150 +193,8 @@
 
 .state-text {
   margin: 16px 0 0;
-  color: #cbd5e1;
+  color: var(--athlete-muted, #cbd5e1);
   font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
 }
-
-.config-panel {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 18px;
-  background: #f8fafc;
-}
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-
-  h3 {
-    margin: 0;
-    color: var(--ink);
-    font-size: 18px;
-    font-weight: 800;
-  }
-
-  button {
-    border: 1px solid #bfdbfe;
-    background: #fff;
-    color: var(--blue);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-weight: 800;
-  }
-}
-
-.config-section label {
-  display: block;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 800;
-  margin: 16px 0 8px;
-
-  &:first-child { margin-top: 0; }
-}
-
-.time-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.time-input-group,
-.single-input {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  padding: 12px;
-
-  span {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 4px;
-  }
-
-  ion-input {
-    --padding-start: 0;
-    --padding-end: 0;
-    --color: var(--ink);
-    min-height: 36px;
-    font-size: 24px;
-    font-weight: 900;
-    text-align: center;
-  }
-}
-
-.single-input ion-input { text-align: left; }
-
-.config-summary {
-  border: 1px dashed #bfdbfe;
-  background: #fff;
-  border-radius: 12px;
-  padding: 16px;
-  color: var(--ink);
-  font-weight: 800;
-
-  p { margin: 0; }
-}
-
-.primary-button {
-  margin: 0;
-  height: 54px;
-  font-weight: 800;
-  --border-radius: 10px;
-  --background: var(--blue);
-  --background-hover: #08347f;
-  --box-shadow: 0 12px 22px rgba(2, 8, 23, .22);
-}
-
-.secondary-controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 12px;
-
-  ion-button {
-    height: 48px;
-    margin: 0;
-    font-weight: 800;
-    --border-radius: 10px;
-    --color: var(--ink);
-    --border-color: var(--line);
-  }
-}
-
-@media (max-width: 820px) {
-  .timer-layout { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 560px) {
-  .timer-shell { padding: 14px; }
-  .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .details-card { padding: 16px; }
-  .timer-display {
-    min-height: 230px;
-    padding: 18px;
-  }
-}
-
-@include athlete.base;
-
-.timer-header ion-toolbar { --background: #f2f2f7; min-height: 44px; }
-.page-heading .subtitle { color: #68686e; font-size: 16px; line-height: 1.45; }
-.details-card, .controls-card { border: 0; border-radius: 24px; box-shadow: none; }
-.mode-segment { background: #e5e5ea; --background: #e5e5ea; padding: 3px; border-radius: 12px; }
-.mode-segment ion-segment-button { font-size: 13px; font-weight: 500; min-height: 36px; --color-checked: #1c1c1e; }
-.timer-display { background: #151a27; border: 0; border-radius: 24px; min-height: 280px; }
-.timer-display h3 { font-weight: 200; letter-spacing: -3px; font-size: clamp(64px, 18vw, 100px); }
-.display-meta span, .display-meta strong { background: #ffffff12; border: 0; color: #c0d9ff; font-weight: 500; }
-.primary-button { --background: #007aff; --color: #fff; --box-shadow: none; --border-radius: 16px; }
-.status-pill { padding: 6px 12px; border: 0; background: #e2f4e9; color: #237b43; font-weight: 500; }

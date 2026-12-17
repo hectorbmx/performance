@@ -14,14 +14,14 @@ describe('Session validation and isolation',()=>{
   let auth:AuthService;let api:ApiService;let http:HttpTestingController;let router:jasmine.SpyObj<Router>;
   const coach={ok:true,actor_type:'coach',user:{id:1},coach:{id:1},subscription:null};
   beforeEach(async()=>{
-    for(const key of ['auth_token','auth_actor_type','auth_user','auth_coach','auth_client','auth_context','auth_notifications','athlete_profile','auth_commercial_access'])await Preferences.remove({key:authStorageKey(key)});
+    for(const key of ['auth_token','auth_actor_type','auth_user','auth_coach','auth_client','auth_context','auth_notifications','athlete_profile','auth_commercial_access','auth_access_state'])await Preferences.remove({key:authStorageKey(key)});
     sessionStorage.removeItem(authStorageKey('auth_token'));router=jasmine.createSpyObj('Router',['navigateByUrl']);router.navigateByUrl.and.resolveTo(true);
     TestBed.configureTestingModule({providers:[provideHttpClient(withInterceptors([authSessionInterceptor])),provideHttpClientTesting(),
       {provide:Router,useValue:router},{provide:BiometricAuthService,useValue:{clearSession:jasmine.createSpy().and.resolveTo()}}]});
     auth=TestBed.inject(AuthService);api=TestBed.inject(ApiService);http=TestBed.inject(HttpTestingController);
   });
   afterEach(async()=>{http.verify();sessionStorage.removeItem(authStorageKey('auth_token'));
-    for(const key of ['auth_token','auth_actor_type','auth_user','auth_coach','auth_client','auth_context','auth_notifications','athlete_profile','auth_commercial_access'])await Preferences.remove({key:authStorageKey(key)});
+    for(const key of ['auth_token','auth_actor_type','auth_user','auth_coach','auth_client','auth_context','auth_notifications','athlete_profile','auth_commercial_access','auth_access_state'])await Preferences.remove({key:authStorageKey(key)});
     for(const key of ['auth_token','auth_token:foreign','auth_token:'+encodeURIComponent('https://other.test/api/v1')])await Preferences.remove({key});
   });
   async function seed(token='token-a',actor='coach'):Promise<void>{
@@ -96,8 +96,9 @@ describe('Session validation and isolation',()=>{
       access:{access_state:'expired',can_access_service:false}};
     const login=auth.login('personal@example.test','password');(await request('app/login')).flush(payload);await login;
     expect(await auth.getDefaultRoute()).toBe('/tabs/gym');expect(await auth.isLoggedIn()).toBeTrue();
-    auth.coachServiceAllowed.set(null);await auth.hydrateFromStorage();expect(await auth.getDefaultRoute()).toBe('/tabs/gym');
+    auth.coachServiceAllowed.set(null);auth.membershipState.set(null);await auth.hydrateFromStorage();expect(auth.membershipState()).toBe('expired');expect(await auth.getDefaultRoute()).toBe('/tabs/gym');
     const me=auth.me();(await request('app/me')).flush({...payload,access:{access_state:'active',can_access_service:true}});await me;
+    expect(auth.membershipState()).toBe('active');
     expect(await auth.getDefaultRoute()).toBe('/tabs');expect(auth.context()?.user_app_id).toBe(9);
   });
   it('restores a standalone identity offline and rejects a mismatched linked identity',async()=>{

@@ -1,0 +1,57 @@
+.rest-sheet {
+  --width: min(100%, 480px);
+  --height: auto;
+  --max-height: 94dvh;
+  --background: var(--app-card);
+  --border-radius: 28px 28px 0 0;
+  align-items: flex-end;
+}
+.rest-body, .rest-dock {
+  --accent: var(--athlete-link, #005dc4);
+  --soft: var(--athlete-blue-soft, #e8f2ff);
+  &.ready { --accent: var(--athlete-success, #136c39); --soft: var(--athlete-success-soft, #dcfce7); }
+  color: var(--app-text);
+  background: var(--app-card);
+  button { min-height: 44px; font: inherit; font-weight: 600; color: var(--accent); background: transparent; }
+  button:disabled { opacity: .45; }
+  strong { font-variant-numeric: tabular-nums; }
+}
+.rest-body {
+  padding: 10px 20px calc(18px + var(--ion-safe-area-bottom, 0px));
+  overflow-y: auto;
+  text-align: center;
+  .rest-head { display: flex; justify-content: space-between; align-items: center; color: var(--app-muted); font-size: 14px; }
+  h2 { font-size: 21px; margin: 8px 0 16px; }
+  .rest-go { width: 100%; border-radius: 16px; background: var(--app-action-bg, #0064d2); color: white; min-height: 50px; }
+  &.ready .rest-go { background: #137341; }
+}
+.rest-dial {
+  margin: auto;
+  width: clamp(150px,25dvh,214px);
+  aspect-ratio: 1;
+  padding: 9px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--angle), var(--app-surface) 0);
+  div { display: grid; align-content: center; height: 100%; border-radius: 50%; background: var(--app-card); }
+  strong { font-size: clamp(31px, 6dvh, 46px); letter-spacing: -1px; }
+  span { color: var(--app-muted); font-size: 14px; }
+}
+.rest-controls {
+  display: flex; justify-content: center; gap: 8px; margin: 16px 0;
+  button { background: var(--soft); border-radius: 16px; padding: 0 14px; font-size: 15px; }
+}
+.rest-next-card {
+  text-align: left; display: grid; gap: 5px; padding: 16px; margin-bottom: 16px;
+  background: var(--app-surface); border-radius: 18px; font-size: 14px;
+  small { color: var(--accent); font-weight: 700; letter-spacing: .06em; }
+  strong { font-size: 17px; }
+  p { margin: 4px 0 0; color: var(--app-muted); }
+}
+.rest-dock {
+  position: absolute; z-index: 5; bottom: calc(14px + var(--ion-safe-area-bottom, 0px)); left: 50%; transform: translateX(-50%);
+  width: min(92%, 450px); display: flex; align-items: center; justify-content: space-between; padding: 6px 10px;
+  box-shadow: 0 5px 24px #0003; border: 1px solid var(--app-border); border-radius: 22px;
+  strong { margin-right: 8px; font-size: 19px; }
+  button:first-child { flex: 1; text-align: left; }
+  button:last-child { background: var(--soft); border-radius: 14px; padding: 0 12px; }
+}

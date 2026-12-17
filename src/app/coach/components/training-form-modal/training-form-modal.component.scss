@@ -18,19 +18,19 @@
 // Tokens estilo iOS
 // ============================================
 ion-modal {
-  --ios-bg: #f2f2f7;
-  --ios-card: #ffffff;
-  --ios-blue: #007aff;
+  --ios-bg: var(--coach-bg, #f2f2f7);
+  --ios-card: var(--coach-card, #ffffff);
+  --ios-blue: var(--coach-link, #007aff);
   --ios-blue-soft: rgba(0, 122, 255, 0.12);
-  --ios-label: #000000;
-  --ios-secondary: #6c6c70;
-  --ios-tertiary: #8e8e93;
-  --ios-separator: rgba(60, 60, 67, 0.18);
-  --ios-red: #ff3b30;
+  --ios-label: var(--coach-text, #000000);
+  --ios-secondary: var(--coach-muted, #6c6c70);
+  --ios-tertiary: var(--coach-muted, #8e8e93);
+  --ios-separator: var(--coach-border, rgba(60, 60, 67, 0.18));
+  --ios-red: var(--coach-danger, #ff3b30);
   --ios-radius: 12px;
   --ios-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
 
-  color-scheme: light;
+  color-scheme: inherit;
 }
 // ============================================
 // Header y fondo
@@ -41,7 +41,7 @@ ion-modal {
 }
 
 ion-toolbar {
-  --background: rgba(249, 249, 249, 0.94);
+  --background: var(--coach-card, rgba(249, 249, 249, 0.94));
   --color: var(--ios-label);
   --border-width: 0 0 0.5px 0;
   --border-color: var(--ios-separator);
@@ -89,7 +89,7 @@ ion-toolbar {
     ion-textarea,
     ion-select {
       --color: var(--ios-label);
-      --placeholder-color: #c7c7cc;
+      --placeholder-color: var(--coach-border, #c7c7cc);
       color: var(--ios-label);
       font-size: 17px;
     }
@@ -177,131 +177,6 @@ ion-toolbar {
     &[color='danger'] {
       --color: var(--ios-red);
     }
-  }
-}
-
-// ============================================
-// Toggle de lifting
-// ============================================
-.lifting-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 0 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--ios-blue-soft);
-  color: var(--ios-blue);
-  font-size: 14px;
-  font-weight: 600;
-
-  input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--ios-blue);
-  }
-}
-
-// ============================================
-// Lifting builder
-// ============================================
-.lifting-builder {
-  margin-top: 14px;
-  padding: 12px;
-  border: 0;
-  border-radius: var(--ios-radius);
-  background: var(--ios-bg);
-}
-
-.lifting-builder-head,
-.lifting-block-head,
-.lifting-rows-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.lifting-builder-head {
-  margin-bottom: 10px;
-
-  h4,
-  p {
-    margin: 0;
-  }
-
-  h4 {
-    color: var(--ios-label);
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  p {
-    margin-top: 2px;
-    color: var(--ios-tertiary);
-    font-size: 12px;
-  }
-
-  ion-button {
-    --color: var(--ios-blue);
-    --border-color: var(--ios-blue);
-  }
-}
-
-.lifting-block {
-  margin-top: 10px;
-  padding: 4px 12px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ios-card);
-
-  ion-button {
-    --color: var(--ios-blue);
-
-    &[color='danger'] {
-      --color: var(--ios-red);
-    }
-  }
-}
-
-.lifting-block-head {
-  margin-bottom: 2px;
-  padding-top: 6px;
-
-  strong {
-    color: var(--ios-label);
-    font-size: 15px;
-    font-weight: 600;
-  }
-}
-
-.lifting-rows-head {
-  margin: 8px 0 4px;
-  color: var(--ios-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.lifting-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(72px, 1fr)) minmax(120px, 1.5fr) auto;
-  gap: 6px;
-  align-items: center;
-  margin-top: 6px;
-
-  ion-item {
-    margin-bottom: 0;
-    --padding-start: 8px;
-    --inner-padding-end: 8px;
-    --background: var(--ios-bg);
-    --border-width: 0;
-    --border-radius: 10px;
-  }
-
-  > ion-button {
-    margin: 0;
   }
 }
 
@@ -439,7 +314,7 @@ ion-toolbar {
     gap: 8px;
     min-height: 44px;
     padding: 8px;
-    border: 1px solid #e0e5ed;
+    border: 1px solid var(--coach-border, #e0e5ed);
     border-radius: 10px;
     background: var(--ios-card);
     color: var(--ios-label);
@@ -501,7 +376,7 @@ ion-toolbar {
 }
 
 .media-error {
-  color: #b91c1c;
+  color: var(--coach-danger, #b91c1c);
 }
 
 .two-col {
@@ -528,7 +403,7 @@ ion-toolbar {
     height: 50px;
     margin: 0;
     pointer-events: auto;
-    --background: var(--ios-blue);
+    --background: var(--app-action-bg, #007aff);
     --background-activated: #0062cc;
     --border-radius: 50%;
     --padding-start: 0;
@@ -545,198 +420,11 @@ ion-toolbar {
 // Botón principal de guardar
 .form-panel > ion-button[expand='block'] {
   margin-top: 12px;
-  --background: var(--ios-blue);
+  --background: var(--app-action-bg, #007aff);
   --border-radius: 12px;
   --box-shadow: none;
   height: 50px;
   font-size: 17px;
   font-weight: 600;
   text-transform: none;
-}
-
-// ============================================
-// Asignación
-// ============================================
-.assignment-note {
-  margin: 4px 0 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--ios-blue-soft);
-  color: var(--ios-blue);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.assignment-field {
-  margin: 0 0 12px;
-}
-
-.assignment-field-label {
-  display: block;
-  margin: 0 0 6px;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.assignment-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.assignment-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  max-width: 100%;
-  padding: 7px 28px 7px 10px;
-  border: 1px solid #bfdbfe;
-  border-radius: 18px;
-  background: #eff6ff;
-  color: #1e3a8a;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.assignment-pill button {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  display: grid;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid #bfdbfe;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #2563eb;
-  cursor: pointer;
-  font-size: 15px;
-  line-height: 1;
-}
-
-.assignment-pill button:disabled {
-  color: #94a3b8;
-  cursor: not-allowed;
-}
-
-.assignment-picker-content {
-  --background: var(--ios-bg);
-  padding: 16px;
-}
-
-.assignment-search {
-  margin: 4px 0 12px;
-  --background: rgba(118, 118, 128, 0.12);
-  --color: var(--ios-label);
-  --placeholder-color: var(--ios-tertiary);
-  --padding-start: 12px;
-  border-radius: 10px;
-}
-
-.assignment-client-option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  margin-bottom: 1px;
-  border: 0;
-  border-radius: 0;
-  background: var(--ios-card);
-  color: var(--ios-label);
-
-  &:first-of-type {
-    border-radius: var(--ios-radius) var(--ios-radius) 0 0;
-  }
-
-  &:last-of-type {
-    border-radius: 0 0 var(--ios-radius) var(--ios-radius);
-  }
-
-  input {
-    width: 20px;
-    height: 20px;
-    flex: 0 0 auto;
-    accent-color: var(--ios-blue);
-  }
-
-  span {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  strong {
-    font-size: 16px;
-    font-weight: 500;
-  }
-
-  small {
-    overflow: hidden;
-    color: var(--ios-tertiary);
-    font-size: 13px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.assignment-empty {
-  margin: 18px 4px;
-  color: var(--ios-tertiary);
-  font-size: 14px;
-  text-align: center;
-}
-
-// ============================================
-// Móvil
-// ============================================
-@media (max-width: 420px) {
-  .two-col {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .general-select-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .general-inline-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .lifting-row {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-    gap: 4px;
-
-    .lifting-row-notes {
-      grid-column: 1 / -1;
-    }
-
-    > ion-button {
-      grid-column: 5;
-      grid-row: 1;
-      align-self: center;
-      justify-self: end;
-    }
-
-    ion-item {
-      --padding-start: 6px;
-      --inner-padding-end: 6px;
-      --min-height: 52px;
-
-      ion-label {
-        font-size: 10px !important;
-      }
-
-      ion-input {
-        font-size: 14px;
-      }
-    }
-  }
 }

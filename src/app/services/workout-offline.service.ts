@@ -224,6 +224,15 @@ export class WorkoutOfflineService {
     });
     void this.sync();
   }
+  async recordRest(owner: string, execution: string, set: string, seconds: number): Promise<void> {
+    await this.change(owner, state => {
+      const record = state.executions[execution]?.records[set];
+      if (!record || record.values.status === 'skipped' || record.values.actual_rest_seconds != null) return;
+      enqueueSet(state, execution, set, { ...record.values, actual_rest_seconds: seconds }, workoutUuid());
+    });
+    void this.sync();
+  }
+
   async resolve(execution: string, set: string, keepLocal: boolean): Promise<void> {
     const owner = this.requireOwner();
     await this.change(owner, state => resolveSet(state, execution, set, keepLocal, workoutUuid()));

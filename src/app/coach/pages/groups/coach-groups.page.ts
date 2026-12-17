@@ -40,7 +40,7 @@ import { CoachGroupDTO, CoachGroupPayload, CoachGroupsService } from 'src/app/se
   selector: 'app-coach-groups',
   standalone: true,
   templateUrl: './coach-groups.page.html',
-  styleUrls: ['./coach-groups.page.scss'],
+  styleUrls: ['./coach-groups.page.scss', '../coach-surface.scss'],
   imports: [
     CommonModule,
     FormsModule,

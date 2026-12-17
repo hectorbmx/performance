@@ -7,26 +7,39 @@
 h1 { font-size: 36px; line-height: 1.1; margin: 0 0 12px; font-weight: 800; }
 .gym-header > p:last-child { color: #adb8c7; line-height: 1.6; margin: 0; }
 .gym-card { display: flex; align-items: center; gap: 14px; margin: 14px 0; padding: 20px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 20px; background: #1a212b; color: #f5f7fb; text-decoration: none; min-height: 112px; }
-.gym-card-primary { background: #4b8cff; color: #091c3a; border-color: #4b8cff; }
+.gym-card-primary { background: #4b8cff; color: var(--athlete-text, #091c3a); border-color: #4b8cff; }
 .card-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 13px; background: rgba(122,180,255,.12); color: #7ab4ff; font-size: 24px; }
 .gym-card-primary .card-icon { background: rgba(9,28,58,.1); color: inherit; }
 .card-copy { flex: 1; min-width: 0; }
 h2 { font-size: 18px; font-weight: 800; margin: 0 0 7px; }
 .card-copy p { font-size: 13px; line-height: 1.5; margin: 0; color: #b5c0ce; }
-.gym-card-primary p { color: #112e57; }
+.gym-card-primary p { color: var(--athlete-text, #112e57); }
 .gym-card > ion-icon { flex-shrink: 0; font-size: 18px; }
 .gym-card:focus-visible { outline: 3px solid #a6ceff; outline-offset: 4px; }
 .gym-card:active { filter: brightness(.92); }
 
 @include athlete.base;
 
-.gym-mark { background: #007aff; color: #fff; width: 54px; height: 54px; border-radius: 16px; }
+.membership-notice {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--app-card);
+  color: var(--app-text);
+  h2 { margin: 0; font-size: 19px; font-weight: 600; }
+  p { line-height: 1.45; margin: 8px 0 14px; }
+  a, button { display: grid; place-items: center; min-height: 44px; width: 100%; font-weight: 600; }
+  a { background: var(--app-action-bg, #0064d2); border-radius: 12px; color: white; text-decoration: none; }
+  button { background: transparent; border: none; color: var(--athlete-link, #0064d2); margin-top: 6px; }
+}
+
+.gym-mark { background: var(--app-action-bg, #007aff); color: #fff; width: 54px; height: 54px; border-radius: 16px; }
 .gym-header { margin-bottom: 24px; }
-.gym-header > p:last-child { color: #68686e; font-size: 16px; line-height: 1.5; }
-.gym-card { background: #fff; color: #1c1c1e; border: 0; padding: 20px; border-radius: 22px; min-height: 100px; }
+.gym-header > p:last-child { color: var(--athlete-muted, #68686e); font-size: 16px; line-height: 1.5; }
+.gym-card { background: var(--athlete-card, #fff); color: var(--athlete-text, #1c1c1e); border: 0; padding: 20px; border-radius: 22px; min-height: 100px; }
 .gym-card h2 { font-size: 19px; font-weight: 600; margin-bottom: 5px; }
-.card-copy p { color: #68686e; font-size: 15px; line-height: 1.4; }
-.card-icon { background: #e8f2ff; color: #007aff; width: 46px; height: 46px; }
-.gym-card-primary { background: #007aff; color: #fff; }
+.card-copy p { color: var(--athlete-muted, #68686e); font-size: 15px; line-height: 1.4; }
+.card-icon { background: var(--athlete-blue-soft, #e8f2ff); color: var(--athlete-link, #007aff); width: 46px; height: 46px; }
+.gym-card-primary { background: var(--app-action-bg, #007aff); color: #fff; }
 .gym-card-primary p { color: #fff; }
 .gym-card-primary .card-icon { background: #ffffff26; color: #fff; }

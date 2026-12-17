@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { AppearanceToggleComponent } from '../../components/appearance-toggle.component';
 import { Component } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
@@ -25,7 +26,6 @@ import {
   peopleOutline,
   readerOutline,
   logOutOutline,
-  settingsOutline,
 } from 'ionicons/icons';
 import { AuthService } from 'src/app/services/auth.service';
 
@@ -35,6 +35,7 @@ import { AuthService } from 'src/app/services/auth.service';
   templateUrl: './coach-shell.page.html',
   styleUrls: ['./coach-shell.page.scss'],
   imports: [
+    AppearanceToggleComponent,
     CommonModule,
     IonBadge,
     IonContent,
@@ -68,7 +69,6 @@ export class CoachShellPage {
       logOutOutline,
       peopleOutline,
       readerOutline,
-      settingsOutline,
     });
   }
 

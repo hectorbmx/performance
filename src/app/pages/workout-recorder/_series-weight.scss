@@ -1,0 +1,69 @@
+@mixin controls {
+  ion-modal.series-modal .series-modal-content {
+    .weight-panel {
+      padding: 14px 16px;
+      background: var(--app-card);
+      color: var(--app-text);
+      label { margin: 0; font-size: 16px; }
+      button { margin: 0; padding: 0; cursor: pointer; border: 0; font-weight: 600; }
+      p { margin: 0; text-align: center; font-size: 12px; color: var(--app-muted); }
+      .invalid { color: var(--athlete-danger, #b42318); }
+    }
+    .weight-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .weight-heading > .weight-units {
+      display: grid;
+      grid-template-columns: repeat(2, 46px);
+      flex: none;
+      background: var(--app-surface);
+      padding: 3px;
+      border-radius: 12px;
+      button { background: transparent; color: var(--app-muted); display: grid; place-items: center; width: 46px; height: 36px; font-size: 15px; border-radius: 9px; }
+      button[aria-pressed=true] { color: white; background: var(--app-action-bg, #0064d2); }
+    }
+    .weight-stepper {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr) 46px;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      button {
+        display: grid; place-items: center; width: 46px; height: 46px;
+        border-radius: 50%;
+        background: var(--athlete-blue-soft, #e8f2ff);
+        color: var(--athlete-link, #005cbe);
+        font-size: 26px;
+        &:disabled { opacity: .45; }
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        height: 52px;
+        appearance: textfield;
+        &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; margin: 0; }
+        margin: 0;
+        min-width: 0;
+        padding: 6px 0;
+        text-align: center;
+        font-size: clamp(24px, 7vw, 34px);
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+        background: var(--app-surface);
+        color: var(--app-text);
+        border-color: transparent;
+        &::placeholder { color: var(--app-muted); font-weight: 400; }
+        &[aria-invalid=true] { border-color: var(--athlete-danger, #b42318); }
+      }
+    }
+    .modal-notes {
+      background: var(--app-surface);
+      border: 1px solid var(--app-border);
+      color: var(--app-text);
+      font-size: 16px;
+    }
+  }
+}

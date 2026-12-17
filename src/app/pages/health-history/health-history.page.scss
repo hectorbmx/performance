@@ -1,6 +1,6 @@
 .history-header {
   ion-toolbar {
-    --background: #12264f;
+    --background: var(--athlete-card, #12264f);
     --color: #f8fbff;
   }
 
@@ -11,7 +11,7 @@
 }
 
 .history-content {
-  --background: #0b1018;
+  --background: var(--athlete-bg, #0b1018);
 }
 
 .history-shell {
@@ -20,7 +20,7 @@
   padding-bottom: 96px;
   background:
     radial-gradient(circle at 50% 0%, rgba(42, 95, 210, 0.26), transparent 36%),
-    linear-gradient(180deg, #111827 0%, #090d13 100%);
+    linear-gradient(180deg, var(--athlete-card, #111827) 0%, var(--athlete-bg, #090d13) 100%);
 }
 
 .metric-hero {

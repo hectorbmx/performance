@@ -22,27 +22,27 @@
 }
 
 .status-pill.paid {
-  background: #dcfce7;
-  color: #15803d !important;
+  background: var(--coach-success-soft, #dcfce7);
+  color: var(--coach-success, #15803d) !important;
 }
 
 .status-pill.pending {
-  background: #fef3c7;
-  color: #a16207 !important;
+  background: var(--coach-warning-soft, #fef3c7);
+  color: var(--coach-warning, #a16207) !important;
 }
 
 .status-pill.grace {
-  background: #dbeafe;
-  color: #1d4ed8 !important;
+  background: var(--coach-blue-soft, #dbeafe);
+  color: var(--coach-link, #1d4ed8) !important;
 }
 
 .status-pill.expired {
-  background: #fee2e2;
-  color: #b91c1c !important;
+  background: var(--coach-danger-soft, #fee2e2);
+  color: var(--coach-danger, #b91c1c) !important;
 }
 
 .state-card {
   ion-spinner {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
   }
 }

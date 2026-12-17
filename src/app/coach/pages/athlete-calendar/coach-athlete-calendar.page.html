@@ -80,11 +80,12 @@
             <div class="records-row" *ngFor="let row of block.rows">
               <div class="records-prescription">
                 <strong>{{ row.percentage !== null ? row.percentage + '%' : 'Sin %' }}</strong>
-                <span>{{ row.sets }} sets × {{ row.reps }} reps</span>
+                <span>{{ row.sets }} sets × {{ row.reps }} reps · Descanso {{row.rest_seconds ?? 120}} s</span>
               </div>
               <div class="set-results">
                 <span class="set-result" *ngFor="let set of row.set_statuses" [class.done]="set.status === 'completed'" [class.failed]="set.status === 'failed'">
                   S{{ set.set_number }} · {{ set.actual_reps ?? '-' }}<small>{{ setStatusLabel(set.status) }}</small>
+                  <small *ngIf="set.actual_rest_seconds != null">Descansó {{set.actual_rest_seconds}} s</small>
                 </span>
               </div>
             </div>

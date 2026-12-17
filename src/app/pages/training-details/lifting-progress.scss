@@ -1,0 +1,31 @@
+.lift-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 12px;
+  font-size: 20px;
+  color: white;
+  background: var(--app-action-bg, #0064d2);
+}
+.td-lift-block-head > div { flex: 1; }
+.lift-toggle {
+  background: transparent;
+  color: var(--athlete-link, #0064d2);
+  min-height: 44px;
+  font-weight: 600;
+}
+.lift-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--athlete-muted, #68686e);
+  margin-block: 8px;
+}
+.lift-progress progress { flex: 1; width: 0; accent-color: #34c759; }
+.td-lift-set.lift-next { outline: 2px solid var(--athlete-link, #0064d2); }
+.td-lift-set-label { flex-wrap: wrap; }
+.lift-resting { --padding-bottom: calc(96px + var(--ion-safe-area-bottom, 0px)); }
+.lift-resting .td-percentage-fab { bottom: calc(90px + env(safe-area-inset-bottom)); }
+.td-lift-row-meta { flex-wrap: wrap; }

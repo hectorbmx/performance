@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AccountPage } from './account.page';
 import { WorkoutOfflineStore } from '../../services/workout-offline.store';
@@ -10,7 +11,7 @@ describe('Account deletion acknowledgement',()=>{
     auth={user:signal({id:3}),pendingWorkoutChanges:signal(2),logout:jasmine.createSpy().and.resolveTo()};
     router={navigateByUrl:jasmine.createSpy().and.resolveTo(true)};
     remove=spyOn(WorkoutOfflineStore.prototype,'removeAthlete').and.resolveTo();
-    page=new AccountPage(auth,api,router,{create:async()=>({present:async()=>{}})} as any);
+    page=TestBed.runInInjectionContext(() => new AccountPage(auth,api,router,{create:async()=>({present:async()=>{}})} as any));
     page.password='Password123!';page.confirmation=true;
   });
   it('preserves local data and session when the server rejects or cannot acknowledge deletion',async()=>{

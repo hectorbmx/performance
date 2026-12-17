@@ -93,6 +93,7 @@ export interface CoachTrainingPayload {
   visibility: TrainingVisibility;
   notes?: string | null;
   tag_color?: string | null;
+  coverUrl?: string;
   cover_image?: File | null;
   assigned_client_ids?: number[];
   assigned_group_ids?: number[];
@@ -125,6 +126,7 @@ export class CoachTrainingsService {
       visibility: training.visibility,
       notes: training.notes ?? '',
       tag_color: training.tag_color ?? '#2563eb',
+      coverUrl: training.cover_image || undefined,
       cover_image: null,
       assigned_client_ids: (training.assigned_clients ?? []).map((client: { id: number }) => client.id),
       assigned_group_ids: (training.assigned_groups ?? []).map((group: { id: number }) => group.id),
@@ -137,7 +139,7 @@ export class CoachTrainingsService {
         result_type: section.result_type ?? 'none',
         unit_id: section.unit_id ?? null,
         library_video_ids: (section.library_videos ?? []).map((video: { id: number }) => video.id),
-        lifting_blocks: (section.lifting_blocks ?? []).map((block: any) => ({
+        lifting_blocks: section.lifting_blocks?.length ? section.lifting_blocks.map((block: any) => ({
           id: block.id,
           exercise_catalog_id: block.exercise_catalog_id ?? null,
           workout_exercise_id: block.workout_exercise_id ?? null,
@@ -151,7 +153,7 @@ export class CoachTrainingsService {
             rest_seconds: row.rest_seconds ?? null,
             notes: row.notes ?? '',
           })),
-        })),
+        })) : undefined,
       })),
     };
   }
@@ -167,9 +169,18 @@ export class CoachTrainingsService {
     return res.data;
   }
 
-  async update(id: number, payload: CoachTrainingPayload): Promise<CoachTrainingDTO> {
+  async remove(id: number): Promise<void> {
+    await this.api.delete('coach/trainings/' + id);
+  }
+
+  async update(id: number, payload: CoachTrainingPayload, contentOnly = false): Promise<CoachTrainingDTO> {
     const cleanPayload = this.cleanPayload(payload);
-    const res = await this.api.postForm<any>(`coach/trainings/${id}`, this.toFormData(cleanPayload, true));
+    const form = this.toFormData(cleanPayload, true);
+    if (contentOnly) {
+      // Sending recipients reschedules assignments, including those already in progress.
+      for (const key of ['assigned_client_ids[]', 'assigned_group_ids[]', 'visibility', 'scheduled_at']) form.delete(key);
+    }
+    const res = await this.api.postForm<any>('coach/trainings/' + id, form);
     return res.data;
   }
 

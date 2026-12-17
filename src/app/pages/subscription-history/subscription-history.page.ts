@@ -129,6 +129,9 @@ export class SubscriptionHistoryPage {
       this.memberships = res.memberships ?? [];
       this.availablePlans = res.available_plans ?? [];
       this.showPlans = false;
+      if (res.can_access_service && this.auth.coachServiceAllowed() === false) {
+        await this.auth.revalidateSession();
+      }
     } catch (err: any) {
       this.error = err?.message || 'No se pudieron cargar tus membresias.';
     } finally {

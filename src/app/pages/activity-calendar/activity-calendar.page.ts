@@ -44,7 +44,7 @@ import {
     IonToolbar,
   ],
   templateUrl: './activity-calendar.page.html',
-  styleUrls: ['./activity-calendar.page.scss'],
+  styleUrls: ['./activity-calendar.page.scss', './lifting.scss', './calendar-theme.scss'],
 })
 export class ActivityCalendarPage {
   private readonly activityCalendar = inject(AthleteActivityCalendarService);

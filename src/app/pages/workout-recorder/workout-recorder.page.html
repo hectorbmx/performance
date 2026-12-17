@@ -3,7 +3,7 @@
   <ion-title>Registro de series</ion-title>
 </ion-toolbar></ion-header>
 <ion-content>
-  <main>
+  <main [class.with-rest]="restView()">
     <nav aria-label="Tipo de sesiones">
       <ion-button fill="clear" (click)="showScope('personal')">Mis rutinas</ion-button>
       <ion-button *ngIf="workouts.hasAssigned()" fill="clear" (click)="showScope('assigned')">Asignadas por coach</ion-button>
@@ -21,16 +21,33 @@
       
       <section class="routine-section" *ngFor="let section of sections(); trackBy: trackUuid">
         <h2 class="sr-only">{{ section.name }}</h2><p class="description" *ngIf="section.description">{{ section.description }}</p>
-        <article class="exercise-card" *ngFor="let exercise of section.exercises; let index=index; trackBy: trackUuid">
-          <div class="exercise-heading"><p class="exercise-number">Ejercicio {{index+1}}</p>
-          <h3>{{ exercise.name }}</h3><p *ngIf="exercise.notes">{{ exercise.notes }}</p>
-          <div class="exercise-progress">
-            <div class="progress-segments" role="img" [attr.aria-label]="exerciseProgress()[exercise.uuid]+' de '+exercise.sets.length+' series completadas'">
-              <span *ngFor="let set of exercise.sets; trackBy:trackUuid" [class.done]="session.records[set.uuid]?.values?.status==='completed'"></span>
-            </div><span>{{exerciseProgress()[exercise.uuid]}} de {{exercise.sets.length}} series</span>
+        <ng-container *ngFor="let exercise of section.exercises; trackBy: trackUuid">
+        <article class="exercise-card" *ngIf="exerciseInfo()[exercise.uuid] as info"
+                 [class.current-exercise]="info.active" [class.folded]="info.collapsed">
+          <div class="exercise-heading">
+            <div class="exercise-label">
+              <strong class="exercise-number">{{info.number}}</strong>
+              <div>
+                <span class="exercise-position">Ejercicio {{info.number}} de {{exerciseList().length}}{{info.active ? ' · Actual' : ''}}</span>
+                <h3>{{exercise.name}}</h3>
+              </div>
+            </div>
+            <p *ngIf="exercise.notes && !info.collapsed">{{exercise.notes}}</p>
+            <button type="button" class="exercise-toggle" *ngIf="info.finished && !info.review"
+                    [attr.aria-expanded]="!info.collapsed" [attr.aria-label]="(info.collapsed ? 'Mostrar series de ' : 'Ocultar series de ') + exercise.name"
+                    (click)="toggleExercise(exercise.uuid)">
+              <span>{{info.completed === exercise.sets.length ? '✓ Completado' : 'Finalizado'}} · {{info.completed}}/{{exercise.sets.length}} completas</span>
+              <span>{{info.collapsed ? 'Ver' : 'Ocultar'}} <i aria-hidden="true"></i></span>
+            </button>
+            <small *ngIf="info.collapsed && info.pending">Sincronización pendiente</small>
+            <div class="exercise-progress" *ngIf="!info.collapsed">
+              <div class="progress-segments" role="img" [attr.aria-label]="info.completed+' de '+exercise.sets.length+' series completadas'">
+                <span *ngFor="let set of exercise.sets; trackBy:trackUuid" [class.done]="session.records[set.uuid]?.values?.status==='completed'"></span>
+              </div><span>{{info.completed}} de {{exercise.sets.length}} series</span>
+            </div>
+            <ion-button class="replace-button" *ngIf="!info.registered && session.execution.prescription.content.source==='athlete_generated' && session.execution.status==='in_progress' && !closing() && !substitution()" fill="outline" size="small" (click)="chooseReplacement(exercise.uuid)" [disabled]="busy">Sustituir ejercicio sin comenzar</ion-button>
           </div>
-          <ion-button class="replace-button" *ngIf="session.execution.prescription.content.source==='athlete_generated' && session.execution.status==='in_progress' && !closing() && !substitution()" fill="outline" size="small" (click)="chooseReplacement(exercise.uuid)" [disabled]="busy">Sustituir ejercicio sin comenzar</ion-button>
-          </div>
+          <ng-container *ngIf="!info.collapsed">
           <div *ngIf="replacementTarget===exercise.uuid && !substitution()">
             <label>Alternativa<select [(ngModel)]="replacementId"><option [ngValue]="0">Elegir</option><option *ngFor="let candidate of replacementOptions" [ngValue]="candidate.id">{{ candidate.names.es }}</option></select></label>
             <p>Se propondrán 3 series de 8–12 reps, RIR 2 y descanso de 90 segundos; peso por definir.</p>
@@ -38,19 +55,24 @@
             <ion-button fill="clear" (click)="replacementTarget=null">Cancelar</ion-button>
           </div>
 
-          <div class="set" *ngFor="let set of exercise.sets; trackBy: trackUuid"
+          <div class="set" *ngFor="let set of exercise.sets; trackBy: trackUuid" [id]="'series-' + set.uuid"
+            [class.rest-next]="restView()?.set?.uuid === set.uuid"
             [class.is-completed]="session.records[set.uuid]?.values?.status==='completed'"
-            [class.is-next]="nextSeries()[set.uuid] && session.execution.status==='in_progress'"
+            [class.is-next]="nextSet() === set.uuid && session.execution.status==='in_progress'"
             [class.has-error]="session.records[set.uuid]?.sync==='error' || session.records[set.uuid]?.sync==='conflict'">
             <div class="set-heading">
               <span class="set-number">{{set.set_number}}</span>
               <div class="set-title"><strong>Serie {{set.set_number}}</strong><span>{{set.prescribed.reps_min}}–{{set.prescribed.reps_max}} reps<span *ngIf="session.records[set.uuid]"> · RIR {{set.prescribed.rir ?? '—'}} · {{set.prescribed.rest_seconds ?? '—'}} s</span></span></div>
-              <span class="status-badge" [class.completed-badge]="session.records[set.uuid]?.values?.status==='completed'" [class.next-badge]="nextSeries()[set.uuid]">
-                {{session.records[set.uuid] ? (session.records[set.uuid].values.status==='completed' ? '✓ Completada' : session.records[set.uuid].values.status==='failed' ? 'Fallida' : 'Omitida') : nextSeries()[set.uuid] && session.execution.status==='in_progress' ? 'Siguiente' : 'Pendiente'}}
+              <span class="status-badge" [class.completed-badge]="session.records[set.uuid]?.values?.status==='completed'" [class.next-badge]="nextSet() === set.uuid">
+                {{session.records[set.uuid] ? (session.records[set.uuid].values.status==='completed' ? '✓ Completada' : session.records[set.uuid].values.status==='failed' ? 'Fallida' : 'Omitida') : nextSet() === set.uuid && session.execution.status==='in_progress' ? 'Siguiente' : 'Pendiente'}}
               </span>
             </div>
             <div class="target-chips" *ngIf="!session.records[set.uuid]">
-              <span *ngIf="set.prescribed.rir != null">◎ RIR objetivo {{set.prescribed.rir}}</span>
+              <button *ngIf="set.prescribed.rir != null" type="button" class="rir-trigger" aria-haspopup="dialog"
+                      (click)="rirHelp = {target: set.prescribed.rir, reps: set.prescribed.reps_min}">
+                RIR objetivo {{set.prescribed.rir}}
+                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+              </button>
               <span *ngIf="set.prescribed.rest_seconds != null">◷ Descanso {{set.prescribed.rest_seconds}} s</span>
             </div>
             <p class="prescribed-load" *ngIf="set.prescribed.load as load">Programado: {{load.value}} {{load.unit}}</p>
@@ -62,6 +84,7 @@
                 <div><strong>{{record.values.actual_rir===null ? '—' : (record.values.actual_rir | number:'1.0-1')}}</strong><span>RIR</span></div>
               </div>
               <p class="record-note" *ngIf="record.values.notes">{{record.values.notes}}</p>
+              <p class="record-note" *ngIf="record.values.actual_rest_seconds != null">Descanso registrado · {{clock(record.values.actual_rest_seconds)}}</p>
               <p class="record-note" *ngIf="record.values.pain_reported">Dolor reportado</p>
               <p class="record-note" *ngIf="record.values.technique_issue">Dificultad técnica reportada</p>
               <div class="set-footer">
@@ -78,11 +101,13 @@
                 <ion-button size="small" fill="outline" (click)="resolve(set.uuid, false)" [disabled]="busy">Usar registro del servidor</ion-button>
               </div>
             </ng-container>
-            <ion-button *ngIf="!session.records[set.uuid]" class="register-button" [class.next-action]="nextSeries()[set.uuid]" expand="block" (click)="edit(set)" [disabled]="busy || !!closing() || !!substitution() || session.execution.status!=='in_progress'">Registrar serie</ion-button>
+            <ion-button *ngIf="!session.records[set.uuid]" class="register-button" [class.next-action]="nextSet() === set.uuid" expand="block" (click)="edit(set)" [disabled]="busy || !!closing() || !!substitution() || session.execution.status!=='in_progress'">Registrar serie</ion-button>
 
           </div>
           <p *ngIf="!exercise.sets.length">Sin series programadas.</p>
+          </ng-container>
         </article>
+        </ng-container>
       </section>
       <ng-container *ngIf="measured() as summary">
       <section *ngIf="summary.registered > 0; else noSeriesYet">
@@ -155,7 +180,13 @@
   </main>
 </ion-content>
 
-<ion-modal [isOpen]="editing!==null" [canDismiss]="canDismissSeries" (didDismiss)="seriesModalDismissed()">
+<app-series-rest *ngIf="restView() as view" [hideDock]="editing !== null || pendingRest"
+  [number]="view.set.set_number" [total]="view.exercise.sets.length" [exercise]="view.exercise.name"
+  [prescription]="view.set.prescribed.reps_min + '–' + view.set.prescribed.reps_max + ' reps' + (view.set.prescribed.rir != null ? ' · RIR ' + view.set.prescribed.rir : '')"
+  [previous]="(view.previous.actual_load != null ? (view.previous.actual_load | number:'1.0-2') + ' ' + view.previous.load_unit + ' × ' : '') + view.previous.actual_reps + ' reps'"
+  [restError]="restError" [endingRest]="endingRest" (finish)="finishRest()" (discard)="rest.clear(); restError=''"/>
+
+<ion-modal class="series-modal" [isOpen]="editing!==null" [canDismiss]="canDismissSeries" (didDismiss)="seriesModalDismissed()">
   <ng-template>
     <ion-header><ion-toolbar>
       <ion-title>Registrar serie {{editingSetNumber}}</ion-title>
@@ -172,7 +203,7 @@
         <p role="alert" class="record-error" *ngIf="error">{{error}}</p>
         <form *ngIf="editing && !closing() && !substitution()" (ngSubmit)="save()">
           <ng-container *ngIf="form.status!=='skipped'">
-            <h3 class="form-group-title">Carga</h3>
+            <h3 class="form-group-title" *ngIf="editingLoadMode==='unknown'">Carga</h3>
             <div class="form-group">
               <ng-container *ngIf="previousLoad as previous">
                 <p class="form-caption">Serie anterior: {{previous.value}} {{previous.unit}} · {{loadLabel}}</p>
@@ -184,8 +215,22 @@
                 </div>
               </ng-container>
               <ng-container *ngIf="editingLoadMode!=='unknown'">
-                <label class="form-row"><span>Registra el peso usado</span><input name="load" type="number" min="0" max="10000" step="0.01" inputmode="decimal" placeholder="Ej. 20" [(ngModel)]="form.actual_load" (ngModelChange)="dirty=true"></label>
-                <label class="form-row"><span>Unidad</span><select name="unit" [(ngModel)]="form.load_unit" (ngModelChange)="dirty=true;advisory=null"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+                <div class="weight-panel">
+                  <div class="weight-heading">
+                    <label for="series-weight">{{editingLoadMode === 'per_dumbbell' ? 'Peso por mancuerna' : 'Peso usado'}}</label>
+                    <div class="weight-units" role="group" aria-label="Unidad de peso">
+                      <button type="button" *ngFor="let unit of weightUnits" [attr.aria-pressed]="form.load_unit === unit"
+                              (click)="form.load_unit = unit; dirty = true; advisory = null">{{unit}}</button>
+                    </div>
+                  </div>
+                  <div class="weight-stepper">
+                    <button type="button" aria-label="Restar 0.5" [disabled]="invalidWeight || +loadText <= 0" (click)="adjustWeight(-0.5)">−</button>
+                    <input id="series-weight" name="load" inputmode="decimal" placeholder="Ej. 20" autocomplete="off"
+                           aria-describedby="weight-hint" [attr.aria-invalid]="invalidWeight" [(ngModel)]="form.actual_load" (ngModelChange)="dirty=true">
+                    <button type="button" aria-label="Sumar 0.5" [disabled]="invalidWeight || +loadText >= 10000" (click)="adjustWeight(0.5)">+</button>
+                  </div>
+                  <p id="weight-hint" [class.invalid]="invalidWeight" aria-live="polite">{{invalidWeight ? 'Usa un peso entre 0 y 10000 en pasos de 0.5.' : 'Pasos de 0.5 ' + form.load_unit + ' · Puedes escribir el peso'}}</p>
+                </div>
               </ng-container>
               <button class="form-row consult-action" type="button" *ngIf="false" (click)="consultLoad()" [disabled]="busy"><ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon><span>Consultar carga orientativa con historial sincronizado</span></button>
             </div>
@@ -197,14 +242,28 @@
           <div class="form-group">
             <label class="form-row"><span>Estado</span><select name="status" [(ngModel)]="form.status" (ngModelChange)="dirty=true"><option value="completed">Completada</option><option value="failed">Fallida</option><option value="skipped">Omitida</option></select></label>
             <label class="form-row"><span>Tipo</span><select name="type" [(ngModel)]="form.type" (ngModelChange)="dirty=true"><option value="work">Trabajo</option><option value="warmup">Aproximación</option></select></label>
-            <label class="form-row" *ngIf="form.status!=='skipped'"><span>Repeticiones realizadas</span><input name="reps" type="number" min="0" max="1000" step="1" inputmode="numeric" placeholder="Ej. 10" [(ngModel)]="form.actual_reps" (ngModelChange)="dirty=true"></label>
+            <div class="weight-panel" *ngIf="form.status!=='skipped'">
+              <label for="series-reps">Repeticiones realizadas</label>
+              <div class="weight-stepper">
+                <button type="button" aria-label="Restar una repetición" [disabled]="+form.actual_reps <= 0" (click)="adjustResult('actual_reps', -1)">−</button>
+                <input id="series-reps" name="reps" type="number" min="0" max="1000" step="1" inputmode="numeric" placeholder="Ej. 10" [(ngModel)]="form.actual_reps" (ngModelChange)="dirty=true">
+                <button type="button" aria-label="Sumar una repetición" [disabled]="+form.actual_reps >= 1000" (click)="adjustResult('actual_reps', 1)">+</button>
+              </div>
+            </div>
           </div>
           <ng-container *ngIf="form.status!=='skipped'">
             <p class="modal-info" *ngIf="belowTarget()">Registraste menos repeticiones que el mínimo programado. Puedes guardar lo realizado y revisar la carga o el descanso antes de continuar.</p>
             <h3 class="form-group-title">Esfuerzo</h3>
             <div class="form-group"><label class="form-row"><span>Guía aproximada de esfuerzo</span><select (change)="effortChanged($event)"><option value="">Sin estimar</option><option value="easy">Fácil · RIR 4</option><option value="adequate">Adecuado · RIR 2</option><option value="hard">Difícil · RIR 1</option><option value="limit">Al límite · RIR 0</option></select></label></div>
             <p class="form-caption">Es una ayuda para declarar tu esfuerzo; ajusta el RIR numérico si hace falta.</p>
-            <div class="form-group"><label class="form-row"><span>RIR real (opcional)</span><input name="rir" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="Sin indicar" [(ngModel)]="form.actual_rir" (ngModelChange)="dirty=true"></label></div>
+            <div class="form-group weight-panel">
+              <label for="series-rir">RIR real (opcional)</label>
+              <div class="weight-stepper">
+                <button type="button" aria-label="Restar 0.1 al RIR" [disabled]="+form.actual_rir <= 0" (click)="adjustResult('actual_rir', -1)">−</button>
+                <input id="series-rir" name="rir" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="Ej. 2" [(ngModel)]="form.actual_rir" (ngModelChange)="dirty=true">
+                <button type="button" aria-label="Sumar 0.1 al RIR" [disabled]="+form.actual_rir >= 10" (click)="adjustResult('actual_rir', 1)">+</button>
+              </div>
+            </div>
             <p class="form-caption">RIR: repeticiones que crees que podrías haber hecho antes del límite.</p>
           </ng-container>
           <label class="form-group-title" for="series-notes">Notas</label>
@@ -221,5 +280,20 @@
         </form>
       </main>
     </ion-content>
+  </ng-template>
+</ion-modal>
+
+<ion-modal #rirModal class="rir-help" [isOpen]="rirHelp !== null" (didDismiss)="rirHelp = null" aria-labelledby="rir-title">
+  <ng-template>
+    <section class="rir-body" *ngIf="rirHelp as info">
+      <h2 id="rir-title">¿Qué significa RIR {{info.target}}?</h2>
+      <p>RIR significa <strong>repeticiones en reserva</strong>. Son las que crees que aún podrías hacer con buena técnica al terminar la serie.</p>
+      <p class="rir-example">
+        Si haces {{info.reps}} {{info.reps === 1 ? 'repetición' : 'repeticiones'}} y
+        {{info.target === 0 ? 'no podrías hacer otra' : 'sientes que podrías hacer ' + info.target + ' más'}},
+        alcanzaste tu objetivo de <strong>RIR {{info.target}}</strong>.
+      </p>
+      <button type="button" (click)="rirModal.dismiss()">Entendido</button>
+    </section>
   </ng-template>
 </ion-modal>

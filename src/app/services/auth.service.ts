@@ -83,6 +83,7 @@ export class AuthService {
   private readonly ACTOR_TYPE_KEY = authStorageKey('auth_actor_type');
   private readonly NOTIFICATIONS_KEY = authStorageKey('auth_notifications');
   private readonly PROFILE_KEY = authStorageKey('athlete_profile');
+  private readonly ACCESS_STATE_KEY = authStorageKey('auth_access_state');
   private readonly COMMERCIAL_ACCESS_KEY = authStorageKey('auth_commercial_access');
 
   readonly sessionState = signal<'unknown'|'checking'|'authenticated'|'offline'|'anonymous'>('unknown');
@@ -97,6 +98,7 @@ export class AuthService {
   user = signal<any | null>(null);
   client = signal<ClientDTO | null>(null);
   athleteProfile = signal<AthleteProfileDTO | null>(null);
+  readonly membershipState = signal<string | null>(null);
   coachServiceAllowed = signal<boolean | null>(null);
   coach = signal<any | null>(null);
   context = signal<AuthContext | null>(null);
@@ -110,7 +112,7 @@ export class AuthService {
   ) {}
 
   async hydrateFromStorage(): Promise<void> {
-    const [ctx, usr, cli, coach, actor, notifications, profile, commercialAccess] = await Promise.all([
+    const [ctx, usr, cli, coach, actor, notifications, profile, commercialAccess, accessState] = await Promise.all([
       Preferences.get({ key: this.CONTEXT_KEY }),
       Preferences.get({ key: this.USER_KEY }),
       Preferences.get({ key: this.CLIENT_KEY }),
@@ -119,6 +121,7 @@ export class AuthService {
       Preferences.get({ key: this.NOTIFICATIONS_KEY }),
       Preferences.get({ key: this.PROFILE_KEY }),
       Preferences.get({ key: this.COMMERCIAL_ACCESS_KEY }),
+      Preferences.get({ key: this.ACCESS_STATE_KEY }),
     ]);
 
     this.context.set(this.safeParse<AuthContext>(ctx.value));
@@ -128,6 +131,7 @@ export class AuthService {
     this.actorType.set(actor.value === 'coach' ? 'coach' : actor.value === 'client' ? 'client' : null);
     this.notifications.set(this.safeParse<AppNotificationDTO[]>(notifications.value) ?? []);
     this.athleteProfile.set(this.safeParse<AthleteProfileDTO>(profile.value));
+    this.membershipState.set(accessState.value || null);
     this.coachServiceAllowed.set(this.safeParse<boolean>(commercialAccess.value));
   }
 
@@ -164,7 +168,7 @@ export class AuthService {
       if ((res.actor_type ?? (res.coach ? 'coach' : 'client')) === 'coach') {
         await this.persistCoachSession(res.user, res.coach, res.subscription);
       } else {
-        await this.persistClientSession(res.context as AuthContext, res.user, res.client ?? null, [], res.athlete_profile ?? null, res.access?.can_access_service ?? null);
+        await this.persistClientSession(res.context as AuthContext, res.user, res.client ?? null, [], res.athlete_profile ?? null, res.access?.can_access_service ?? null, res.access?.access_state ?? null);
         window.dispatchEvent(new Event('app:client-login'));
       }
 
@@ -239,7 +243,7 @@ export class AuthService {
       coach_id: res.client?.coach_id ?? null,
     };
 
-    await this.persistClientSession(ctx, res.user, res.client, res.notifications ?? [], res.athlete_profile ?? null, res.access?.can_access_service ?? null);
+    await this.persistClientSession(ctx, res.user, res.client, res.notifications ?? [], res.athlete_profile ?? null, res.access?.can_access_service ?? null, res.access?.access_state ?? null);
     await stillCurrent();
     this.verifiedToken=token;this.verifiedAt=Date.now();this.sessionState.set('authenticated');this.sessionNotice.set('');
     return res;
@@ -368,6 +372,7 @@ export class AuthService {
     notifications: AppNotificationDTO[] = [],
     profile: AthleteProfileDTO | null = null,
     commercialAccess: boolean | null = null,
+    accessState: string | null = null,
   ): Promise<void> {
     await Promise.all([
       Preferences.set({ key: this.ACTOR_TYPE_KEY, value: 'client' }),
@@ -375,6 +380,7 @@ export class AuthService {
       Preferences.set({ key: this.USER_KEY, value: JSON.stringify(user || {}) }),
       Preferences.set({ key: this.CLIENT_KEY, value: JSON.stringify(client) }),
       Preferences.set({ key: this.PROFILE_KEY, value: JSON.stringify(profile) }),
+      Preferences.set({ key: this.ACCESS_STATE_KEY, value: accessState ?? ''}),
       Preferences.set({ key: this.COMMERCIAL_ACCESS_KEY, value: JSON.stringify(commercialAccess) }),
       Preferences.set({ key: this.NOTIFICATIONS_KEY, value: JSON.stringify(notifications || []) }),
       Preferences.remove({ key: this.COACH_KEY }),
@@ -385,6 +391,7 @@ export class AuthService {
     this.user.set(user ?? null);
     this.client.set(client ?? null);
     this.athleteProfile.set(profile);
+    this.membershipState.set(accessState);
     this.coachServiceAllowed.set(commercialAccess);
     this.coach.set(null);
     this.notifications.set(notifications ?? []);
@@ -402,6 +409,7 @@ export class AuthService {
       Preferences.remove({ key: this.NOTIFICATIONS_KEY }),
       Preferences.remove({ key: this.PROFILE_KEY }),
       Preferences.remove({ key: this.COMMERCIAL_ACCESS_KEY }),
+      Preferences.remove({ key: this.ACCESS_STATE_KEY }),
     ]);
 
     this.actorType.set('coach');
@@ -409,6 +417,7 @@ export class AuthService {
     this.coach.set(coachWithSubscription);
     this.client.set(null);
     this.athleteProfile.set(null);
+    this.membershipState.set(null);
     this.coachServiceAllowed.set(null);
     this.context.set(null);
     this.notifications.set([]);
@@ -436,6 +445,7 @@ export class AuthService {
       Preferences.remove({ key: this.NOTIFICATIONS_KEY }),
       Preferences.remove({ key: this.PROFILE_KEY }),
       Preferences.remove({ key: this.COMMERCIAL_ACCESS_KEY }),
+      Preferences.remove({ key: this.ACCESS_STATE_KEY }),
     ]);
 
     this.actorType.set(null);
@@ -443,6 +453,7 @@ export class AuthService {
     this.user.set(null);
     this.client.set(null);
     this.athleteProfile.set(null);
+    this.membershipState.set(null);
     this.coachServiceAllowed.set(null);
     this.coach.set(null);
     this.notifications.set([]);

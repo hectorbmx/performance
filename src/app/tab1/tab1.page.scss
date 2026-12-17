@@ -1,4 +1,3 @@
-@use '../athlete-design' as athlete;
 .home-content {
   --background: linear-gradient(180deg, #0f1419 0%, #1a1f2e 100%);
 }
@@ -158,7 +157,7 @@
   margin-bottom: 30px;
   overflow-x: auto;
   padding: 5px 0;
-  
+
   &::-webkit-scrollbar {
     display: none;
   }
@@ -228,7 +227,7 @@
    WORKOUT CARD
 ================================ */
 .workout-card {
-  background: #fff;
+  background: var(--athlete-card, #fff);
   border-radius: 24px;
   overflow: hidden;
   margin-bottom: 30px;
@@ -284,7 +283,7 @@
 .workout-title {
   font-size: 28px;
   font-weight: 700;
-  color: #1c1c1e;
+  color: var(--athlete-text, #1c1c1e);
   margin: 0 0 12px 0;
   letter-spacing: -0.5px;
 }
@@ -295,7 +294,7 @@
   gap: 8px;
   margin-bottom: 12px;
   font-size: 14px;
-  color: #68686e;
+  color: var(--athlete-muted, #68686e);
 }
 
 .meta-item {
@@ -309,13 +308,13 @@
 }
 
 .meta-separator {
-  color: #68686e;
+  color: var(--athlete-muted, #68686e);
 }
 
 .workout-description {
   font-size: 14px;
   line-height: 1.6;
-  color: #68686e;
+  color: var(--athlete-muted, #68686e);
   margin: 0 0 20px 0;
 }
 
@@ -355,10 +354,10 @@
   align-items: center;
   text-align: center;
   padding: 20px 16px 24px;
-  background: #fff;
+  background: var(--athlete-card, #fff);
   border-radius: 22px;
   margin-bottom: 30px;
-  color: #68686e;
+  color: var(--athlete-muted, #68686e);
 
   &__art {
     display: block;
@@ -441,441 +440,3 @@
     color: #7ab4ff;
   }
 }
-
-/* ================================
-   PROGRESS CARDS
-================================ */
-.performance-carousel {
-  display: flex;
-  gap: 12px;
-  margin: 0 -20px 30px;
-  padding: 0 20px 4px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.performance-card {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 20px;
-  padding: 20px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-
-  &:active {
-    background: rgba(91, 156, 255, 0.12);
-    border-color: rgba(91, 156, 255, 0.28);
-    transform: scale(0.98);
-  }
-}
-
-.performance-card {
-  flex: 0 0 132px;
-  min-height: 178px;
-  scroll-snap-align: start;
-}
-
-.progress-circle {
-  width: 80px;
-  height: 80px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.progress-svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.progress-bg {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.08);
-  stroke-width: 6;
-}
-
-.progress-bar {
-  fill: none;
-  stroke: #5b9cff;
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 251.2;
-  transition: stroke-dashoffset 1s ease;
-}
-
-.progress-icon {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-
-  ion-icon {
-    font-size: 28px;
-    color: #5b9cff;
-  }
-}
-
-.progress-value {
-  font-size: 16px;
-  font-weight: 700;
-  color: #ffffff;
-  text-align: center;
-}
-
-.progress-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.5);
-  text-transform: uppercase;
-  text-align: center;
-}
-
-.performance-copy {
-  margin: -4px 0 0;
-  color: rgba(255, 255, 255, 0.46);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: center;
-}
-
-.tips-preview-loading,
-.tips-preview-empty {
-  display: grid;
-  place-items: center;
-  min-height: 92px;
-  margin-bottom: 30px;
-  padding: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.55);
-  text-align: center;
-
-  ion-spinner {
-    --color: #5b9cff;
-  }
-
-  ion-icon {
-    margin-bottom: 8px;
-    color: #7ab4ff;
-    font-size: 28px;
-  }
-
-  p {
-    margin: 0;
-    font-size: 13px;
-  }
-}
-
-.tips-preview-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 30px;
-}
-
-.tip-preview-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  cursor: pointer;
-  overflow: hidden;
-  transition: background 0.2s ease, transform 0.2s ease;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background:
-      linear-gradient(90deg, rgba(15, 20, 25, 0.94) 0%, rgba(15, 20, 25, 0.78) 58%, rgba(15, 20, 25, 0.9) 100%),
-      rgba(15, 20, 25, 0.62);
-    pointer-events: none;
-  }
-
-  &:active {
-    background: rgba(255, 255, 255, 0.08);
-    transform: scale(0.985);
-  }
-
-  > ion-icon {
-    position: relative;
-    z-index: 2;
-    flex: 0 0 auto;
-    color: rgba(122, 180, 255, 0.72);
-    font-size: 22px;
-  }
-}
-
-.tip-preview-bg {
-  position: absolute;
-  inset: -18px;
-  z-index: 0;
-  background-position: center;
-  background-size: cover;
-  filter: blur(16px) saturate(1.08);
-  opacity: 0.52;
-  transform: scale(1.08);
-}
-
-.tip-preview-main {
-  position: relative;
-  z-index: 2;
-  min-width: 0;
-  flex: 1;
-
-  h4 {
-    margin: 0 0 6px;
-    color: #ffffff;
-    font-size: 15px;
-    font-weight: 800;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  p {
-    margin: 0 0 8px;
-    color: rgba(255, 255, 255, 0.58);
-    display: -webkit-box;
-    font-size: 12px;
-    line-height: 1.35;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  small {
-    color: rgba(255, 255, 255, 0.42);
-    font-size: 11px;
-    font-weight: 700;
-  }
-}
-
-.tip-preview-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-
-  span {
-    padding: 4px 7px;
-    border-radius: 999px;
-    background: rgba(122, 180, 255, 0.12);
-    color: #7ab4ff;
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-  }
-}
-
-/* ================================
-   UPCOMING LIST
-================================ */
-.upcoming-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 30px;
-}
-
-.upcoming-item {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  transition: all 0.3s ease;
-
-  &:active {
-    background: rgba(255, 255, 255, 0.08);
-    transform: scale(0.98);
-  }
-}
-
-.upcoming-icon {
-  width: 48px;
-  height: 48px;
-  background: rgba(91, 156, 255, 0.15);
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  ion-icon {
-    font-size: 24px;
-    color: #5b9cff;
-  }
-}
-
-.upcoming-details {
-  flex: 1;
-  min-width: 0;
-}
-
-.upcoming-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: #ffffff;
-  margin: 0 0 4px 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.upcoming-date {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
-  margin: 0;
-}
-
-.upcoming-badge {
-  padding: 6px 12px;
-  background: rgba(91, 156, 255, 0.15);
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #5b9cff;
-  flex-shrink: 0;
-}
-
-/* ================================
-   LOADING
-================================ */
-.loading-container {
-  display: flex;
-  justify-content: center;
-  padding: 40px 0;
-
-  ion-spinner {
-    --color: #5b9cff;
-  }
-}
-
-/* ================================
-   RESPONSIVE
-================================ */
-@media (max-width: 380px) {
-  .performance-card {
-    padding: 16px 8px;
-  }
-
-  .performance-card {
-    flex-basis: 124px;
-  }
-
-  .progress-circle {
-    width: 70px;
-    height: 70px;
-  }
-
-  .progress-value {
-    font-size: 14px;
-  }
-}
-.notif-item {
-  --padding-start: 10px;
-  --inner-padding-end: 10px;
-  border-radius: 14px;
-  margin-bottom: 10px;
-  background: rgba(255,255,255,0.04);
-}
-
-.notif-content {
-  --padding-top: 12px;
-  --padding-bottom: max(20px, env(safe-area-inset-bottom));
-  --overflow: auto;
-}
-
-.notif-list {
-  padding-bottom: 16px;
-}
-
-.notif-title {
-  font-weight: 700;
-  margin: 0;
-}
-
-.notif-message {
-  margin: 6px 0 0;
-  opacity: 0.85;
-}
-
-.empty {
-  min-height: 40vh;
-  display: grid;
-  place-items: center;
-}
-ion-modal.notif-sheet {
-  --border-radius: 18px;
-  --height: 70%;
-  --max-height: 85%;
-}
-
-ion-modal.notif-sheet::part(content) {
-  border-radius: 18px 18px 0 0;
-  overflow: hidden;
-}
-
-@include athlete.base;
-
-.home-header { padding-top: var(--ion-safe-area-top, 0px); margin-bottom: 24px; gap: 12px; align-items: center; }
-.user-greeting { min-width: 0; gap: 12px; }
-.avatar-wrapper { width: 60px; height: 60px; border: 2px solid #fff; background: #e8f2ff; box-shadow: 0 2px 8px #0000000a; }
-.greeting-label { color: #68686e; font-size: 12px; letter-spacing: .03em; }
-.user-name { color: #1c1c1e; font-size: 22px; line-height: 1.18; }
-.header-actions { gap: 6px; }
-.streak-chip, .notification-icon { background: #fff; border: 0; border-radius: 50%; color: #007aff; width: 48px; height: 48px; flex: 0 0 48px; }
-.streak-chip { padding: 0 5px; gap: 3px; }
-.streak-chip ion-icon, .notification-icon > ion-icon { width: 26px; height: 26px; font-size: 26px; flex: 0 0 26px; color: #007aff; }
-.streak-chip span { min-width: 8px; font-size: 13px; }
-.notification-badge { top: 1px; right: 1px; min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; border: 2px solid #fff; box-sizing: content-box; }
-.greeting-text { min-width: 0; }
-.calendar-strip { gap: 8px; margin-bottom: 20px; }
-.day-item { background: #fff; border: 0; border-radius: 18px; box-shadow: none; min-height: 72px; }
-.day-number { color: #1c1c1e; font-size: 22px; font-weight: 600; }
-.day-name { color: #68686e; font-size: 13px; }
-.day-item.active { background: #007aff; box-shadow: 0 4px 12px #007aff24; }
-.day-item.active .day-number, .day-item.active .day-name { color: #fff; }
-.section-header { margin-top: 28px; margin-bottom: 12px; gap: 10px; }
-.section-title { color: #1c1c1e; font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
-.view-details { color: #007aff; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
-.tip-preview-card, .performance-card, .upcoming-item { background: #fff; border: 0; border-radius: 20px; box-shadow: none; }
-.tip-preview-card { padding: 16px; }
-.tip-preview-bg { opacity: .06; }
-.tip-preview-main h3, .upcoming-name { color: #1c1c1e; font-size: 17px; font-weight: 600; }
-.tip-preview-main p, .upcoming-date { color: #68686e; font-size: 14px; line-height: 1.45; }
-.tip-preview-meta span { background: #e8f2ff; color: #0064d2; font-size: 11px; text-transform: none; }
-.performance-card { min-width: 0; padding: 16px 8px; }
-.progress-value { color: #1c1c1e; font-size: 26px; }
-.progress-label, .performance-copy { color: #68686e; font-size: 12px; }
-.workout-card { border-radius: 24px; border: 0; box-shadow: none; }
-@media (max-width: 360px) { .home-header { flex-wrap: wrap; } .header-actions { margin-left: auto; } }
-.tip-preview-card::after { background: transparent; }
-.tip-preview-main h4 { color: #1c1c1e; font-size: 17px; font-weight: 600; }
-.tip-preview-main small { color: #68686e; font-size: 12px; }
-.tips-preview-loading, .tips-preview-empty { background: #fff; color: #68686e; border: 0; }
-.progress-bg { stroke: #e5e5ea; }
-.progress-label { letter-spacing: 0; text-transform: none; }

@@ -43,6 +43,6 @@ export class WorkoutProgressPage {
   private async loadSessions():Promise<void>{const result=await this.request<{data:{data:Array<{uuid:string;title:string;status:string;started_at:string}>;last_page:number}}>('GET','workout-executions?page='+this.page);this.sessions=result.data.data;this.lastPage=result.data.last_page;}
   async openSession(uuid:string):Promise<void>{await this.run(async()=>{this.detail=(await this.request<{data:any}>('GET','workout-executions/'+uuid)).data;this.detailRecords=Object.fromEntries(this.detail.sets.map((r:any)=>[r.set_uuid,r]));});}
   label(kind:string):string{return kind==='tested'?'RM probado declarado':kind==='estimated'?'e1RM estimado':'Meta programada';}
-  color(kind:string):string{return kind==='tested'?'#047857':kind==='estimated'?'#2563eb':'#a16207';}
+  color(kind:string):string{return kind==='tested'?'var(--athlete-success, #047857)':kind==='estimated'?'var(--athlete-link, #2563eb)':'var(--athlete-warning, #a16207)';}
   private async run(work:()=>Promise<unknown>):Promise<void>{if(this.busy)return;this.busy=true;this.error='';try{await work();}catch(err:any){this.error=err?.message??'No se pudo consultar el progreso.';}finally{this.busy=false;}}
 }

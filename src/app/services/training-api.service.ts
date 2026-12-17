@@ -20,6 +20,7 @@ export interface SaveSectionResultPayload {
 export type LiftingSetStatus = 'completed' | 'failed' | 'skipped' | null;
 
 export interface TrainingLiftingSetStatusDTO {
+  actual_rest_seconds?: number | null;
   set_number: number;
   status: LiftingSetStatus;
   actual_reps: number | null;
@@ -285,6 +286,12 @@ export type ResolveTrainingAssignmentResponse = {
 export class TrainingApiService {
   constructor(private api: ApiService) {}
 
+saveLiftingRest(assignmentId: number, rowId: number, setNumber: number, seconds: number) {
+  return this.api.post<{ok: boolean; actual_rest_seconds: number}>(`app/training-assignments/${assignmentId}/lifting-rest`, {
+    lifting_row_id: rowId, set_number: setNumber, actual_rest_seconds: seconds,
+  });
+}
+
 saveLiftingSet(assignmentId: number, payload: SaveLiftingSetPayload): Promise<any> {
   return this.api.post(`app/training-assignments/${assignmentId}/lifting-sets`, payload);
 }
@@ -311,6 +318,7 @@ private mapLiftingBlocks(blocks: any[] | null | undefined): TrainingLiftingBlock
         failure_reason: set.failure_reason ?? null,
         notes: set.notes ?? null,
         logged_at: set.logged_at ?? null,
+        actual_rest_seconds: set.actual_rest_seconds ?? null,
       })),
     })),
   }));

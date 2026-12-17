@@ -1,0 +1,40 @@
+<ng-container *ngIf="rest.active() as timer">
+  <div class="rest-dock" *ngIf="!rest.expanded() && !hideDock" [class.ready]="rest.remaining() <= 0">
+    <button type="button" (click)="rest.expanded.set(true)">
+      <strong>{{clock(rest.remaining())}}</strong>
+      {{timer.pausedAt !== null ? 'En pausa' : rest.remaining() <= 0 ? '¡Listo!' : 'Descanso'}} ⌃
+    </button>
+    <button type="button" (click)="rest.adjust(15)">+15 s</button>
+  </div>
+  <ion-modal class="rest-sheet" [isOpen]="rest.expanded()" (didDismiss)="rest.expanded.set(false)" aria-labelledby="rest-title">
+    <ng-template>
+      <div class="rest-body" [class.ready]="rest.remaining() <= 0">
+        <div class="rest-head">
+          <span>✓ Serie guardada</span>
+          <button type="button" (click)="rest.expanded.set(false)">Minimizar ⌄</button>
+        </div>
+        <h2 id="rest-title" aria-live="polite">{{timer.pausedAt !== null ? 'Descanso en pausa' : rest.remaining() <= 0 ? '¡Todo listo para la siguiente serie!' : 'Descanso entre series'}}</h2>
+        <div class="rest-dial" [style.--angle]="(360 * (rest.remaining() > 0 ? rest.remaining() / timer.target : 1)) + 'deg'">
+          <div role="timer">
+            <strong>{{clock(rest.remaining())}}</strong>
+            <span>{{rest.remaining() <= 0 ? 'Tiempo extra' : 'de ' + clock(timer.target)}}</span>
+          </div>
+        </div>
+        <div class="rest-controls">
+          <button type="button" (click)="rest.adjust(-15)" [disabled]="rest.remaining() <= 0">−15 s</button>
+          <button type="button" (click)="rest.togglePause()" [disabled]="rest.remaining() <= 0">{{timer.pausedAt !== null ? 'Reanudar' : 'Pausar'}}</button>
+          <button type="button" (click)="rest.adjust(15)">+15 s</button>
+        </div>
+        <div class="rest-next-card">
+          <small>PRÓXIMA SERIE · {{number}} DE {{total}}</small>
+          <strong>{{exercise}}</strong>
+          <span>{{prescription}}</span>
+          <p *ngIf="previous">Anterior · {{previous}}</p>
+        </div>
+        <p role="alert" *ngIf="restError">{{restError}}</p>
+        <button class="rest-go" type="button" [disabled]="endingRest" (click)="finish.emit()">{{rest.remaining() > 0 ? 'Omitir descanso' : 'Comenzar siguiente serie'}}</button>
+        <button type="button" *ngIf="restError" (click)="discard.emit()">Continuar sin registrar</button>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ng-container>

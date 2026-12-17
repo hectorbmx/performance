@@ -1,9 +1,9 @@
 .coach-athlete-calendar-content {
-  --background: #f6f8fb;
+  --background: var(--coach-bg, #f6f8fb);
 }
 
 ion-toolbar {
-  --background: #0f172a;
+  --background: var(--coach-header, #0f172a);
   --color: #ffffff;
 }
 
@@ -12,14 +12,14 @@ ion-toolbar {
   align-items: center;
   gap: 14px;
   padding: 22px 18px;
-  background: #0f172a;
+  background: var(--coach-header, #0f172a);
   color: #ffffff;
 
   > ion-icon {
     padding: 12px;
     border-radius: 10px;
-    background: #dbeafe;
-    color: #2563eb;
+    background: var(--coach-blue-soft, #dbeafe);
+    color: var(--coach-link, #2563eb);
     font-size: 28px;
   }
 
@@ -45,7 +45,7 @@ ion-toolbar {
   span {
     display: block;
     margin-top: 4px;
-    color: #cbd5e1;
+    color: var(--coach-muted, #cbd5e1);
     font-size: 12px;
   }
 }
@@ -54,18 +54,18 @@ ion-toolbar {
   margin: 14px 16px;
   padding: 12px;
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--coach-card, #ffffff);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .selected-calendar-day {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--coach-border, #e2e8f0);
 
   h2 {
     margin: 0 0 8px;
-    color: #1f2937;
+    color: var(--coach-text, #1f2937);
     font-size: 15px;
   }
 }
@@ -76,7 +76,7 @@ ion-toolbar {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--coach-surface, #f1f5f9);
   cursor: pointer;
 
   div {
@@ -90,7 +90,7 @@ ion-toolbar {
 
   strong {
     overflow: hidden;
-    color: #1f2937;
+    color: var(--coach-text, #1f2937);
     font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -98,7 +98,7 @@ ion-toolbar {
 
   div span {
     margin-top: 3px;
-    color: #64748b;
+    color: var(--coach-muted, #64748b);
     font-size: 12px;
   }
 
@@ -106,15 +106,15 @@ ion-toolbar {
     flex: 0 0 auto;
     padding: 5px 8px;
     border-radius: 12px;
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--coach-blue-soft, #dbeafe);
+    color: var(--coach-link, #1d4ed8);
     font-size: 11px;
     font-weight: 700;
   }
 }
 
 .records-content {
-  --background: #f6f8fb;
+  --background: var(--coach-bg, #f6f8fb);
 }
 
 .records-loading {
@@ -123,14 +123,14 @@ ion-toolbar {
   justify-content: center;
   gap: 8px;
   padding: 28px;
-  color: #64748b;
+  color: var(--coach-muted, #64748b);
 }
 
 .records-section {
   margin: 12px 16px;
   padding: 14px;
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--coach-card, #ffffff);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
@@ -142,12 +142,12 @@ ion-toolbar {
 
   h2 {
     margin: 0;
-    color: #111827;
+    color: var(--coach-text, #111827);
     font-size: 16px;
   }
 
   span {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
     font-size: 12px;
     font-weight: 700;
   }
@@ -155,7 +155,7 @@ ion-toolbar {
 
 .records-note {
   margin: 8px 0 0;
-  color: #64748b;
+  color: var(--coach-muted, #64748b);
   font-size: 12px;
 }
 
@@ -163,18 +163,18 @@ ion-toolbar {
   margin-top: 12px;
   padding: 10px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--coach-surface, #f8fafc);
 
   h3 {
     margin: 0 0 8px;
-    color: #1e3a8a;
+    color: var(--coach-link, #1e3a8a);
     font-size: 14px;
   }
 }
 
 .records-row {
   padding: 8px 0;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--coach-border, #e2e8f0);
 }
 
 .records-prescription {
@@ -184,12 +184,12 @@ ion-toolbar {
   gap: 8px;
 
   strong {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
     font-size: 12px;
   }
 
   span {
-    color: #64748b;
+    color: var(--coach-muted, #64748b);
     font-size: 11px;
   }
 }
@@ -205,10 +205,10 @@ ion-toolbar {
   display: inline-flex;
   flex-direction: column;
   padding: 5px 7px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--coach-border, #cbd5e1);
   border-radius: 6px;
-  background: #ffffff;
-  color: #64748b;
+  background: var(--coach-card, #ffffff);
+  color: var(--coach-muted, #64748b);
   font-size: 11px;
   font-weight: 700;
 
@@ -219,19 +219,19 @@ ion-toolbar {
 
   &.done {
     border-color: #86efac;
-    background: #f0fdf4;
-    color: #15803d;
+    background: var(--coach-success-soft, #f0fdf4);
+    color: var(--coach-success, #15803d);
   }
 
   &.failed {
     border-color: #fecaca;
-    background: #fef2f2;
-    color: #b91c1c;
+    background: var(--coach-danger-soft, #fef2f2);
+    color: var(--coach-danger, #b91c1c);
   }
 }
 
 .empty-calendar {
   margin: 14px 16px;
-  color: #64748b;
+  color: var(--coach-muted, #64748b);
   text-align: center;
 }

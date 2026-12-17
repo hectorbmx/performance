@@ -1,3 +1,4 @@
+import { SeriesRestComponent } from '../../components/series-rest.component';
 import { PrescriptionResult } from '../../services/workout-builder.types';
 import { measuredSummary } from '../../services/workout-measured-summary';
 import { CommonModule } from '@angular/common';
@@ -8,14 +9,16 @@ import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonTitle, 
 import { addIcons } from 'ionicons';
 import { repeatOutline, speedometerOutline, timeOutline, informationCircleOutline, saveOutline } from 'ionicons/icons';
 import { WorkoutOfflineService } from '../../services/workout-offline.service';
+import { SeriesRestService, clockText, restPlan } from '../../services/series-rest.service';
 import { exercisesMissingRecords, PrescribedSet, SetValues } from '../../services/workout-offline.store';
 
 @Component({
   selector: 'app-workout-recorder', standalone: true,
-  imports: [CommonModule, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonModal, IonIcon],
-  templateUrl: './workout-recorder.page.html', styleUrls: ['./workout-recorder.page.scss'],
+  imports: [SeriesRestComponent, CommonModule, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonModal, IonIcon],
+  templateUrl: './workout-recorder.page.html', styleUrls: ['./workout-recorder.page.scss', './series-modal.scss', './rir-help.scss', './rest.scss'],
 })
 export class WorkoutRecorderPage {
+  rirHelp: { target: number; reps: number } | null = null;
   readonly workouts = inject(WorkoutOfflineService);
   private toastCtrl=inject(ToastController);
   editingAllowsBarbell=true;
@@ -63,25 +66,81 @@ export class WorkoutRecorderPage {
       missing: Math.max(0, prescribed - records.length) };
   });
   readonly sections = computed(() => this.current()?.execution.prescription.content.sections ?? []);
-  readonly exerciseProgress=computed(()=>{
-    const result:Record<string,number>={};const records=this.current()?.records??{};
-    for(const section of this.sections())for(const exercise of section.exercises)
-      result[exercise.uuid]=exercise.sets.filter(set=>records[set.uuid]?.values.status==='completed').length;
-    return result;
+  readonly rest = inject(SeriesRestService);
+  readonly clock = clockText;
+  readonly visible = signal(true);
+  readonly restView = computed(() => {
+    const r = this.rest.active();
+    if (!this.visible() || !r || r.owner !== this.workouts.owner() || r.execution !== this.selected() || this.closing()) return null;
+    const session = this.current();
+    const previous = session?.records[r.set]?.values;
+    if (!previous || session?.execution.status !== 'in_progress') return null;
+    const exercise = this.sections().flatMap(section => section.exercises).find(e => e.sets.some(s => s.uuid === r.next));
+    const set = exercise?.sets.find(s => s.uuid === r.next);
+    return exercise && set ? {r, exercise, set, previous} : null;
   });
-  readonly nextSeries=computed(()=>{
-    const result:Record<string,boolean>={};const records=this.current()?.records??{};
-    for(const section of this.sections())for(const exercise of section.exercises){
-      const next=exercise.sets.find(set=>!records[set.uuid]);if(next)result[next.uuid]=true;
-    }
-    return result;
+  endingRest = false;
+  restError = '';
+  pendingRest = false;
+  async finishRest(): Promise<boolean> {
+    const r = this.rest.active();
+    if (!r || r.owner !== this.workouts.owner() || r.execution !== this.selected()) return true;
+    if (this.endingRest) return false;
+    this.endingRest = true;
+    this.restError = '';
+    try {
+      const seconds = Math.max(0, Math.floor(((r.pausedAt ?? Date.now()) - r.started) / 1000));
+      await this.workouts.recordRest(r.owner, r.execution, r.set, Math.min(172800, seconds));
+      if (this.rest.active()?.set === r.set) this.rest.clear();
+      document.getElementById('series-' + r.next)?.scrollIntoView({block:'center',behavior:'smooth'});
+      return true;
+    } catch {
+      this.restError = 'No se pudo guardar el descanso. Reintenta o continúa sin registrarlo.';
+      this.rest.expanded.set(true);
+      return false;
+    } finally { this.endingRest = false; }
+  }
+  private readonly expandedExercises = signal(new Set<string>());
+  private readonly preferredSet = signal<string | null>(null);
+  readonly exerciseList = computed(() => this.sections().flatMap(section => section.exercises));
+  readonly nextSet = computed(() => {
+    const session = this.current();
+    if (session?.execution.status !== 'in_progress') return null;
+    const pending = this.exerciseList().flatMap(e => e.sets).filter(s => !session.records[s.uuid]);
+    const preferred = this.restView()?.set.uuid ?? this.preferredSet();
+    return pending.find(s => s.uuid === preferred)?.uuid ?? pending[0]?.uuid;
   });
+  readonly exerciseInfo = computed(() => {
+    const records = this.current()?.records ?? {};
+    return Object.fromEntries(this.exerciseList().map((exercise, index) => {
+      const saved = exercise.sets.map(s => records[s.uuid]).filter(Boolean);
+      const finished = saved.length > 0 && saved.length === exercise.sets.length;
+      const review = saved.some(r => r.sync === 'error' || r.sync === 'conflict');
+      return [exercise.uuid, {
+        number: index + 1, registered: saved.length, finished, review,
+        active: exercise.sets.some(s => s.uuid === this.nextSet()),
+        completed: saved.filter(r => r.values.status === 'completed').length,
+        pending: saved.some(r => r.sync === 'pending'),
+        collapsed: finished && !review && !this.expandedExercises().has(exercise.uuid),
+      }];
+    }));
+  });
+  toggleExercise(id: string) {
+    const expanded = new Set(this.expandedExercises());
+    if (expanded.has(id)) expanded.delete(id);
+    else expanded.add(id);
+    this.expandedExercises.set(expanded);
+  }
   readonly pending = computed(() => new Set((this.workouts.state()?.queue ?? []).map(op => `${op.execution}:${op.set}`)).size);
   readonly assignment = Number(this.route.snapshot.queryParamMap.get('assignment')) || null;
   editing: string | null = null;
   editingExerciseName=''; editingSetNumber=0; editingPrescription:PrescribedSet|null=null;
   readonly canDismissSeries=async():Promise<boolean>=>this.editing===null || (!this.busy && this.canDeactivate());
-  seriesModalDismissed():void{this.editing=null;this.dirty=false;this.editingPrescription=null;}
+  seriesModalDismissed():void{
+    this.editing=null;this.dirty=false;this.editingPrescription=null;
+    if (this.pendingRest) this.rest.expanded.set(true);
+    this.pendingRest = false;
+  }
   dirty = false;
   busy = false;
   message = '';
@@ -90,6 +149,12 @@ export class WorkoutRecorderPage {
   advisory:PrescriptionResult|null=null; advisoryPain=false; advisoryTechnique=false; advisoryIncrement='2.50';
 
   constructor() {
+    effect(() => {
+      this.selected();
+      this.workouts.owner();
+      this.expandedExercises.set(new Set());
+      this.preferredSet.set(null);
+    });
     addIcons({repeatOutline,speedometerOutline,timeOutline,informationCircleOutline,saveOutline});
     let previous: string | null = null;
     effect(() => {
@@ -109,8 +174,22 @@ export class WorkoutRecorderPage {
     });
   }
   async ionViewWillEnter():Promise<void> {
+    this.visible.set(true);
     if(this.selected())await this.workouts.selectExecution(this.selected()!);
     else await this.workouts.useScope(this.assignment?'assigned':'personal');
+    this.restoreRest();
+  }
+  ionViewWillLeave(): void { this.visible.set(false); }
+  private restoreRest() {
+    const owner = this.workouts.owner(), id = this.selected();
+    if (!owner || !id) return;
+    this.rest.restore(owner, id);
+    const r = this.rest.active();
+    const session = this.current();
+    if (r?.owner !== owner || r.execution !== id || !session) return;
+    const record = session.records[r.set]?.values;
+    if (session.execution.status !== 'in_progress' || this.closing() || !record || record.status === 'skipped'
+        || record.actual_rest_seconds != null || session.records[r.next]) this.rest.clear();
   }
   async showScope(scope:'personal'|'assigned'):Promise<void>{
     if(!this.canDeactivate())return;this.selected.set(null);await this.workouts.useScope(scope);
@@ -137,13 +216,17 @@ export class WorkoutRecorderPage {
   }
   async select(uuid: string): Promise<void> {
     if (!this.canDeactivate()) return;
-    this.dirty = false; this.editing = null; this.selected.set(uuid); await this.remember(uuid);
+    this.dirty = false; this.editing = null; this.selected.set(uuid); this.restoreRest(); await this.remember(uuid);
   }
   private remember(uuid: string): Promise<boolean> {
     return this.router.navigate([], { relativeTo: this.route, queryParams: { execution: uuid }, queryParamsHandling: 'merge', replaceUrl: true });
   }
   edit(set: PrescribedSet): void {
     if (!this.canDeactivate()) return;
+    if (this.restView() && !this.current()?.records[set.uuid]) {
+      void this.finishRest().then(done => { if (done && !this.restView()) this.edit(set); });
+      return;
+    }
     const exercise=this.sections().flatMap(section=>section.exercises).find(exercise=>exercise.sets.some(item=>item.uuid===set.uuid));
     this.editingExerciseName=exercise?.name??'';
     const mode=exercise?.catalog?.load_mode??exercise?.load_mode;
@@ -192,19 +275,47 @@ export class WorkoutRecorderPage {
     const set=this.sections().flatMap(s=>s.exercises.flatMap(e=>e.sets)).find(s=>s.uuid===this.editing);
     return !!set && Number(this.form.actual_reps)<set.prescribed.reps_min;
   }
+  readonly weightUnits = ['kg', 'lb'] as const;
+
+  get loadText(): string {
+    return String(this.form.actual_load ?? '').trim().replace(',', '.');
+  }
+
+  get invalidWeight(): boolean {
+    return this.loadText !== '' && (!/^(?:\d{1,5}(?:\.[05]0*)?|\.50*)$/.test(this.loadText) || Number(this.loadText) > 10000);
+  }
+
+  adjustResult(field: 'actual_reps' | 'actual_rir', direction: -1 | 1): void {
+    const scale = field === 'actual_rir' ? 10 : 1;
+    const units = Number(this.form[field]) * scale + direction;
+    if (!Number.isInteger(units) || units < 0 || units > (field === 'actual_rir' ? 100 : 1000)) return;
+    this.form[field] = units / scale;
+    this.dirty = true;
+  }
+
+  adjustWeight(delta: number): void {
+    const next = Number(this.loadText) + delta;
+    if (this.invalidWeight || next < 0 || next > 10000) return;
+    this.form.actual_load = next;
+    this.dirty = true;
+  }
+
   async save(): Promise<void> {
     const uuid = this.selected();
     if (!uuid || !this.editing) return;
     const skipped = this.form.status === 'skipped';
     const decimal = (value: string | number) => String(value ?? '').trim().replace(',', '.');
     const reps = decimal(this.form.actual_reps);
-    const load = decimal(this.form.actual_load);
+    const load = this.loadText;
     const rir = decimal(this.form.actual_rir);
     if (!skipped && (!/^\d{1,4}$/.test(reps) || Number(reps) > 1000 || (this.form.status === 'completed' && Number(reps) < 1))) {
       await this.showError('Captura las repeticiones realizadas (0–1000; al menos 1 al completar).'); return;
     }
-    if (!skipped && this.form.load_mode !== 'unknown' && load && (!/^\d{1,5}(?:\.\d{1,2})?$/.test(load) || Number(load) > 10000)) {
-      await this.showError('Captura una carga de 0 a 10000 con hasta dos decimales.'); return;
+    if (!skipped && this.form.load_mode === 'total_barbell' && !this.editingAllowsBarbell) {
+      await this.showError('Sin carga registrada. Este ejercicio no admite peso de barra.'); return;
+    }
+    if (!skipped && this.form.load_mode !== 'unknown' && this.invalidWeight) {
+      await this.showError('Usa un peso de 0 a 10000 en pasos de 0.5.'); return;
     }
     if (!skipped && rir && (!/^\d{1,2}(?:\.\d)?$/.test(rir) || Number(rir) > 10)) {
       await this.showError('El RIR debe estar entre 0 y 10, con hasta un decimal.'); return;
@@ -212,15 +323,37 @@ export class WorkoutRecorderPage {
     const hasLoad = !skipped && this.form.load_mode !== 'unknown' && load !== '';
     const values: SetValues = {
       status: this.form.status, type: this.form.type, load_mode: this.form.load_mode,
-      actual_reps: skipped ? null : Number(reps), actual_load: hasLoad ? load : null,
+      actual_reps: skipped ? null : Number(reps), actual_load: hasLoad ? String(Number(load)) : null,
       load_unit: hasLoad ? this.form.load_unit : null, actual_rir: skipped || !rir ? null : rir,
       notes: this.form.notes.trim() || null, performed_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
       pain_reported: this.advisoryPain, technique_issue: this.advisoryTechnique,
     };
     const set = this.editing;
+    const session = this.current(), owner = this.workouts.owner();
+    const plan = !skipped && session && this.rest.enabled() ? restPlan(session, set) : null;
+    if (plan) this.rest.prepareAudio();
+    if (session?.records[set]) {
+      const measured = session.records[set].values.actual_rest_seconds;
+      if (measured != null) values.actual_rest_seconds = skipped ? null : measured;
+    }
     await this.action(async () => {
       await this.workouts.save(uuid, set, values);
+      if (session && !session.records[set]) {
+        const sets = this.exerciseList().flatMap(e => e.sets);
+        const index = sets.findIndex(s => s.uuid === set);
+        const next = sets.slice(index + 1).find(s => !this.current()?.records[s.uuid]);
+        this.preferredSet.set(next?.uuid ?? null);
+      }
       this.dirty = false; this.editing = null;
+      if (owner && owner === this.workouts.owner() && plan) {
+        this.rest.start(owner, uuid, set, plan);
+        this.rest.expanded.set(false);
+        this.pendingRest = true;
+        this.restError = '';
+        this.message = 'Serie guardada en el dispositivo.';
+        return;
+      }
+      if (skipped && this.rest.active()?.set === set) this.rest.clear();
       this.message = 'Serie guardada en el dispositivo. Se sincronizará al tener conexión.';await this.toast(this.message,'success');
     });
   }
@@ -260,6 +393,7 @@ export class WorkoutRecorderPage {
     const counts = this.completionCounts();
     if (!window.confirm(`¿Finalizar esta sesión? Hay ${counts.missing} series sin registrar. Se conservarán tal como están y el cierre se enviará después de las series pendientes.`)) return;
     await this.action(async () => {
+      if (this.rest.active()?.execution === uuid) this.rest.clear();
       await this.workouts.complete(uuid); this.editing = null; this.dirty = false;
       this.message = 'Finalización guardada en el dispositivo. Esperando confirmación del servidor.';
     });

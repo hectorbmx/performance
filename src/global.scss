@@ -1,3 +1,5 @@
+@use './app/pages/workout-recorder/series-weight';
+
 /*
  * App Global CSS
  * ----------------------------------------------------------------------------
@@ -32,6 +34,23 @@
  * https://ionicframework.com/docs/theming/dark-mode
  */
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+@import '@ionic/angular/css/palettes/dark.class.css';
+
+:root.ion-palette-dark {
+  :is(ion-alert, ion-action-sheet, ion-popover, ion-loading) {
+    --background: var(--app-card);
+    --ion-background-color: var(--app-card);
+    --ion-text-color: var(--app-text);
+    --ion-color-primary: var(--athlete-link);
+  }
+  ion-alert :is(.alert-message, .alert-input) { color: var(--app-muted); }
+  ion-modal { --background: var(--app-bg); --ion-toolbar-background: var(--app-card); }
+  ion-modal ion-button:not([fill="clear"]):not([fill="outline"]):not([color])[expand="block"] {
+    --background: var(--app-action-bg);
+    --color: #fff;
+  }
+  ion-searchbar { --placeholder-opacity: 1; }
+  ion-toast:not([color]) { --background: var(--app-surface); --color: var(--app-text); --button-color: var(--athlete-link); }
+}
+
+@include series-weight.controls;

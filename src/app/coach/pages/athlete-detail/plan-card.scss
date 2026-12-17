@@ -1,0 +1,17 @@
+.action-grid button.plan-card {
+  span { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+  strong { font-size: 13px; line-height: 1.2; font-weight: 600; }
+  small { font-size: 12px; line-height: 1.25; font-weight: 500; }
+  &[data-state='active'] {
+    color: var(--coach-success, #116337);
+    background: var(--coach-success-soft, #dcfce7);
+    border-color: color-mix(in srgb, currentColor 22%, transparent);
+    ion-icon { color: inherit; }
+  }
+  &[data-state='renew'], &[data-state='pending'] {
+    color: var(--coach-warning, #944509);
+    background: color-mix(in srgb, currentColor 10%, var(--coach-card, white));
+    border-color: color-mix(in srgb, currentColor 20%, transparent);
+    ion-icon { color: inherit; }
+  }
+}

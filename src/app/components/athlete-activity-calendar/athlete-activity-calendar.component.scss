@@ -1,6 +1,6 @@
 .activity-calendar {
   width: 100%;
-  color: #111827;
+  color: var(--athlete-text, #111827);
 }
 
 .calendar-header {
@@ -19,12 +19,12 @@
   ion-icon {
     width: 22px;
     height: 22px;
-    color: #2563eb;
+    color: var(--athlete-link, #2563eb);
   }
 
   p {
     margin: 0;
-    color: #6b7280;
+    color: var(--athlete-muted, #6b7280);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0;
@@ -33,7 +33,7 @@
 
   h2 {
     margin: 2px 0 0;
-    color: #111827;
+    color: var(--athlete-text, #111827);
     font-size: 20px;
     font-weight: 800;
   }
@@ -51,10 +51,10 @@
   height: 38px;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--athlete-border, #e5e7eb);
   border-radius: 8px;
-  background: #ffffff;
-  color: #111827;
+  background: var(--athlete-card, #ffffff);
+  color: var(--athlete-text, #111827);
 
   ion-icon {
     width: 20px;
@@ -66,7 +66,7 @@
   display: flex;
   justify-content: center;
   padding: 10px 0;
-  color: #2563eb;
+  color: var(--athlete-link, #2563eb);
 }
 
 .weekday-grid,
@@ -80,7 +80,7 @@
   margin-bottom: 8px;
 
   span {
-    color: #6b7280;
+    color: var(--athlete-muted, #6b7280);
     font-size: 11px;
     font-weight: 800;
     text-align: center;
@@ -92,10 +92,10 @@
   position: relative;
   aspect-ratio: 1;
   min-width: 0;
-  border: 1px solid #eef2f7;
+  border: 1px solid var(--athlete-surface, #eef2f7);
   border-radius: 8px;
-  background: #f9fafb;
-  color: #111827;
+  background: var(--athlete-surface, #f9fafb);
+  color: var(--athlete-text, #111827);
   font: inherit;
   font-weight: 800;
 }
@@ -110,11 +110,11 @@
 }
 
 .day-cell.is-today {
-  border-color: #2563eb;
+  border-color: var(--athlete-link, #2563eb);
 }
 
 .day-cell.is-selected {
-  outline: 2px solid #111827;
+  outline: 2px solid var(--athlete-text, #111827);
   outline-offset: 2px;
 }
 
@@ -139,37 +139,37 @@
   left: 5px;
   z-index: 1;
   font-size: 13px;
-  color: #15803d;
+  color: var(--athlete-success, #15803d);
 }
 
 .status-completed {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--athlete-success-soft, #dcfce7);
+  color: var(--athlete-success, #15803d);
   border-color: #86efac;
 }
 
 .status-missed {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--athlete-danger-soft, #fee2e2);
+  color: var(--athlete-danger, #b91c1c);
   border-color: #fecaca;
 }
 
 .status-scheduled {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--athlete-blue-soft, #e0f2fe);
+  color: var(--athlete-link, #0369a1);
   border-color: #bae6fd;
 }
 
 .status-free {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--athlete-purple-soft, #ede9fe);
+  color: var(--athlete-purple, #6d28d9);
   border-color: #ddd6fe;
 }
 
 .status-rest {
-  background: #f3f4f6;
-  color: #6b7280;
-  border-color: #e5e7eb;
+  background: var(--athlete-surface, #f3f4f6);
+  color: var(--athlete-muted, #6b7280);
+  border-color: var(--athlete-border, #e5e7eb);
 }
 
 .calendar-legend {
@@ -177,7 +177,7 @@
   flex-wrap: wrap;
   gap: 8px 12px;
   margin-top: 14px;
-  color: #4b5563;
+  color: var(--athlete-muted, #4b5563);
   font-size: 12px;
   font-weight: 700;
 

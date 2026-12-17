@@ -1,4 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { AuthService } from '../../services/auth.service';
+import { AUTH_API_SCOPE } from '../../services/auth-storage';
+import { assignedOwner } from '../../services/workout-offline.migration';
+import { SeriesRestService, clockText } from '../../services/series-rest.service';
+import { SeriesRestComponent } from '../../components/series-rest.component';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -57,10 +62,10 @@ type PercentageMetric = {
 @Component({
   selector: 'app-training-details',
   templateUrl: './training-details.page.html',
-  styleUrls: ['./training-details.page.scss'],
+  styleUrls: ['./training-details.page.scss', './training-controls.scss', './training-theme.scss', './lifting-progress.scss'],
   standalone: true,
   imports: [
-    CommonModule,
+    CommonModule, SeriesRestComponent,
     FormsModule,
     IonContent,
     IonHeader,
@@ -202,6 +207,7 @@ toggleSectionResult(section: TrainingSectionDTO) {
       }
 
       this.detail = res.data;
+      this.indexLifting();
     } catch (e: any) {
       this.errorMsg = e?.message ?? 'Error cargando entrenamiento';
     } finally {
@@ -262,10 +268,7 @@ async loadFreeDetails() {
   }
 
   restLabel(seconds: number | null): string {
-    if (!seconds && seconds !== 0) return 'Sin descanso';
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return mins > 0 ? `${mins}:${secs.toString().padStart(2, '0')}` : `${secs}s`;
+    return seconds === 0 ? 'Sin descanso' : 'Descanso ' + clockText(seconds ?? 120) + (seconds == null ? ' sugerido' : '');
   }
 
   liftingSetKey(rowId: number, setNumber: number): string {
@@ -464,56 +467,163 @@ async loadFreeDetails() {
     });
   }
 
+  readonly rest = inject(SeriesRestService);
+  private readonly auth = inject(AuthService);
+  readonly clock = clockText;
+  private visible = true;
+  private get execution() { return 'lifting:' + this.assignmentId; }
+  private get owner() {
+    const c = this.auth.context();
+    return c?.client_id && c.coach_id
+      ? assignedOwner(AUTH_API_SCOPE, c.user_app_id, [c.client_id, c.coach_id]) : null;
+  }
+
+  liftingInfo: Record<number, { number: number; done: number; total: number; folded: boolean }> = {};
+  private steps: Array<{key: string; blockId: number; exercise: string; number: number;
+    row: TrainingLiftingRowDTO; set: TrainingLiftingSetStatusDTO}> = [];
+  nextKey = '';
+  endingRest = false;
+  restError = '';
+  private pendingSeconds: number | null = null;
+
+  ionViewWillEnter() {
+    this.visible = true;
+    if (this.detail) this.restoreRest();
+  }
+
+  ionViewWillLeave() {
+    this.visible = false;
+    if (this.rest.visibleLifting() === this.execution) this.rest.visibleLifting.set(null);
+  }
+
+  ngOnDestroy() { this.ionViewWillLeave(); }
+
+  private indexLifting() {
+    this.steps = [];
+    this.liftingInfo = {};
+    let number = 0;
+    for (const section of this.detail?.sections ?? []) {
+      for (const block of section.lifting_blocks ?? []) {
+        const info = this.liftingInfo[block.id] = {number: ++number, done: 0, total: 0, folded: false};
+        for (const row of block.rows) {
+          for (const set of row.set_statuses) {
+            if (set.status) info.done++;
+            this.steps.push({key: this.liftingSetKey(row.id, set.set_number), blockId: block.id,
+              exercise: block.exercise_name, number: ++info.total, row, set});
+          }
+        }
+        this.liftingInfo[block.id].folded = !!info.total && info.total === info.done;
+      }
+    }
+    this.nextKey = this.steps.find(x => !x.set.status)?.key ?? '';
+    if (this.visible) this.restoreRest();
+  }
+
+  private restoreRest() {
+    const owner = this.owner;
+    if (!owner || !this.assignmentId) return;
+    this.rest.visibleLifting.set(this.execution);
+    this.rest.restore(owner, this.execution);
+    const timer = this.timer;
+    if (!timer) return;
+    const prior = this.steps.find(x => x.key === timer.set);
+    if (!prior?.set.status || prior.set.actual_rest_seconds != null ||
+        !this.steps.some(x => x.key === timer.next && !x.set.status)) {
+      this.discardRest();
+    } else this.nextKey = timer.next;
+  }
+
+  private get timer() {
+    const timer = this.rest.active();
+    return timer?.execution === this.execution && timer.owner === this.owner ? timer : null;
+  }
+
+  get restNext() {
+    const timer = this.timer;
+    return this.visible && timer ? this.steps.find(x => x.key === timer.next) : null;
+  }
+
+  prescription(row: TrainingLiftingRowDTO) {
+    return (row.percentage == null ? '' : row.percentage + '% · ') + row.reps + ' reps';
+  }
+
+  get previousSet() {
+    const key = this.timer?.set;
+    const prior = this.steps.find(x => x.key === key);
+    return prior ? prior.exercise + ' · ' + this.prescription(prior.row) : '';
+  }
+
+  discardRest() {
+    if (this.timer) this.rest.clear();
+    this.pendingSeconds = null;
+    this.restError = '';
+  }
+
+  async finishRest(scroll = true) {
+    const timer = this.timer;
+    if (!timer) return true;
+    const prior = this.steps.find(x => x.key === timer.set);
+    if (!prior || !this.assignmentId || this.endingRest) return false;
+    this.endingRest = true;
+    this.pendingSeconds ??= Math.min(172800, Math.max(0, Math.floor(((timer.pausedAt ?? Date.now()) - timer.started) / 1000)));
+    this.restError = '';
+    try {
+      const result = await this.trainingApi.saveLiftingRest(this.assignmentId, prior.row.id, prior.set.set_number, this.pendingSeconds);
+      if (!result.ok) throw new Error();
+      prior.set.actual_rest_seconds = result.actual_rest_seconds;
+      if (this.timer?.set === timer.set) this.discardRest();
+      if (scroll && this.visible) document.getElementById('lift-' + this.assignmentId + '-' + timer.next)?.scrollIntoView({block: 'center'});
+      return true;
+    } catch {
+      this.restError = 'No se pudo guardar el descanso. Vuelve a intentarlo.';
+      if (this.timer) this.rest.expanded.set(true);
+      return false;
+    } finally {
+      this.endingRest = false;
+    }
+  }
+
   async saveLiftingSetStatus(row: TrainingLiftingRowDTO, set: TrainingLiftingSetStatusDTO, status: 'completed' | 'failed') {
-    if (!this.assignmentId) return;
-
+    if (!this.assignmentId || this.savingLiftingKey || this.endingRest) return;
     const key = this.liftingSetKey(row.id, set.set_number);
-    if (this.savingLiftingKey) return;
-
-    const previousStatus = set.status;
-    const previousActualReps = set.actual_reps;
-    const previousFailureReason = set.failure_reason;
-
+    const first = !set.status;
+    const owner = this.owner;
+    const seconds = row.rest_seconds ?? 120;
+    if (first && seconds > 0) this.rest.prepareAudio();
     this.savingLiftingKey = key;
     this.errorMsg = null;
-    set.status = status;
-    set.actual_reps = status === 'completed' ? row.reps : Math.max(0, row.reps - 1);
-    set.failure_reason = status === 'failed' ? 'athlete_marked_failed' : null;
-
+    const reps = status === 'completed' ? row.reps : Math.max(0, row.reps - 1);
+    const reason = status === 'failed' ? 'athlete_marked_failed' : null;
     try {
+      if (first && this.timer && !await this.finishRest(false)) return;
       const res = await this.trainingApi.saveLiftingSet(this.assignmentId, {
-        lifting_row_id: row.id,
-        set_number: set.set_number,
-        status,
-        actual_reps: set.actual_reps,
-        failure_reason: set.failure_reason,
+        lifting_row_id: row.id, set_number: set.set_number, status, actual_reps: reps, failure_reason: reason,
       });
-
       if (!res?.ok) {
-        set.status = previousStatus;
-        set.actual_reps = previousActualReps;
-        set.failure_reason = previousFailureReason;
         this.errorMsg = res?.message ?? 'No se pudo registrar la serie';
         return;
       }
-
-      const savedLog = res.data?.log;
-
-      if (savedLog) {
-        set.status = savedLog.status ?? status;
-        set.actual_reps = savedLog.actual_reps ?? set.actual_reps;
-        set.failure_reason = savedLog.failure_reason ?? set.failure_reason;
-        set.notes = savedLog.notes ?? set.notes;
-        set.logged_at = savedLog.logged_at ?? set.logged_at;
-      }
-
+      const log = res.data?.log;
+      set.status = log?.status ?? status;
+      set.actual_reps = log?.actual_reps ?? reps;
+      set.failure_reason = log?.failure_reason ?? reason;
+      set.notes = log?.notes ?? set.notes;
+      set.logged_at = log?.logged_at ?? set.logged_at;
       this.applyProgress(res.data?.progress);
       this.applyAssignmentStatus(res.data?.assignment?.status);
-      await this.showSuccessToast(status === 'completed' ? 'Set completado' : 'Set actualizado');
+      const index = this.steps.findIndex(x => x.key === key);
+      if (first && index >= 0) {
+        const info = this.liftingInfo[this.steps[index].blockId];
+        info.folded = ++info.done === info.total;
+        const next = this.steps.slice(index + 1).find(x => !x.set.status) ?? this.steps.find(x => !x.set.status);
+        this.nextKey = next?.key ?? '';
+        if (next && seconds > 0 && owner && owner === this.owner && this.rest.enabled()) {
+          this.rest.start(owner, this.execution, key, {seconds, next: next.key});
+          return;
+        }
+      }
+      void this.showSuccessToast(status === 'completed' ? 'Set completado' : 'Set actualizado');
     } catch (e: any) {
-      set.status = previousStatus;
-      set.actual_reps = previousActualReps;
-      set.failure_reason = previousFailureReason;
       this.errorMsg = e?.message ?? 'Error registrando la serie';
     } finally {
       this.savingLiftingKey = null;
@@ -623,6 +733,7 @@ private buildYoutubeEmbedUrl(id: string): string {
     try {
       const res = await this.trainingApi.complete(this.assignmentId);
       if (res?.ok) {
+        this.discardRest();
         await this.loadDetails();
       }
     } catch (e: any) {
@@ -751,6 +862,7 @@ async completeTraining() {
     const res = await this.trainingApi.complete(this.assignmentId as number);
     
     if (res.ok && this.detail) {
+      this.discardRest();
       this.detail.status = 'completed'; 
       console.log('Estado actualizado a completed en la UI');
     }

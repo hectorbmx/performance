@@ -1,5 +1,6 @@
+import { workoutCoverForSession, useWorkoutCoverOnError } from 'src/app/workout-covers';
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ElementRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -8,7 +9,7 @@ import {
   IonButtons,
   IonChip,
   IonContent,
-  IonHeader,
+  IonHeader, IonFooter,
   IonIcon,
   IonInput,
   IonItem,
@@ -21,6 +22,7 @@ import {
   IonTitle,
   IonToggle,
   IonToolbar,
+  AlertController,
   ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -30,7 +32,7 @@ import {
   calendarOutline,
   closeCircleOutline,
   closeOutline,
-  createOutline,
+  createOutline, pencilOutline, trashOutline, addOutline, timeOutline, statsChartOutline, flagOutline, personOutline, mailOutline, callOutline, checkmarkOutline,
   peopleOutline,
   refreshOutline,
   saveOutline,
@@ -54,7 +56,7 @@ import { TrainingFormModalComponent } from '../../components/training-form-modal
   selector: 'app-coach-athlete-detail',
   standalone: true,
   templateUrl: './coach-athlete-detail.page.html',
-  styleUrls: ['./coach-athlete-detail.page.scss'],
+  styleUrls: ['./coach-athlete-detail.page.scss', './training-actions.scss', './plan-card.scss', './athlete-editor.scss'],
   imports: [
     CommonModule,
     FormsModule,
@@ -63,7 +65,7 @@ import { TrainingFormModalComponent } from '../../components/training-form-modal
     IonButtons,
     IonChip,
     IonContent,
-    IonHeader,
+    IonHeader, IonFooter,
     IonIcon,
     IonInput,
     IonItem,
@@ -86,6 +88,27 @@ export class CoachAthleteDetailPage {
   trainingSummary: CoachAthleteTrainingSummary | null = null;
   loading = false;
   loadingTrainings = false;
+  loadingMore = false;
+  trainingListError = false;
+  nextTrainingPage: number | null = null;
+  private listRequest = 0;
+  private moreObserver?: IntersectionObserver;
+
+  @ViewChild('moreTrainings')
+  set moreTrainings(button: ElementRef<HTMLButtonElement> | undefined) {
+    this.moreObserver?.disconnect();
+    if (!button || this.trainingListError || typeof IntersectionObserver === 'undefined') return;
+    const target = button.nativeElement;
+    this.moreObserver = new IntersectionObserver(entries => {
+      if (target.isConnected && entries.some(entry => entry.isIntersecting)) void this.loadMoreTrainings();
+    });
+    this.moreObserver.observe(target);
+  }
+
+  ngOnDestroy() {
+    this.moreObserver?.disconnect();
+    ++this.listRequest;
+  }
   selectedAssignment: CoachAthleteTrainingDTO | null = null;
   trainingDetail: CoachTrainingPayload | null = null;
   loadingTrainingDetail = false;
@@ -94,6 +117,63 @@ export class CoachAthleteDetailPage {
   saving = false;
   isEditOpen = false;
   isAssignTrainingOpen = false;
+  editingTraining: CoachTrainingPayload | null = null;
+  sectionAction: 'add' | 'edit' | 'remove' | null = null;
+  sectionId?: number;
+  deletingTraining = false;
+
+  get sharedTraining(): boolean {
+    const detail = this.trainingDetail;
+    return !!detail && (detail.visibility === 'free' || !!detail.assigned_group_ids?.length ||
+      (detail.assigned_client_ids?.length ?? 0) > 1);
+  }
+
+  async editTraining(action: 'add' | 'edit' | 'remove' | null = null, sectionId?: number) {
+    const detail = this.trainingDetail;
+    if (!detail?.id || this.deletingTraining || this.isAssignTrainingOpen) return;
+    if (action === 'remove') {
+      if (detail.sections.length <= 1) {
+        await this.toast('Agrega otra sección antes de eliminar la única que queda.', 'warning');
+        return;
+      }
+      const section = detail.sections.find(item => item.id === sectionId);
+      if (!section || !await this.confirmRemoval('Quitar sección', 'Se quitará «' + section.name +
+        '» del borrador. Revisa y guarda para aplicar el cambio. Se pueden perder los registros de esa sección.', 'Quitar')) return;
+    }
+    if (this.trainingDetail !== detail) return;
+    this.editingTraining = detail;
+    this.sectionAction = action;
+    this.sectionId = sectionId;
+    this.isAssignTrainingOpen = true;
+  }
+
+  private async confirmRemoval(header: string, message: string, label: string) {
+    const alert = await this.alerts.create({
+      header, message: message + (this.sharedTraining ? ' Afectará a todos los atletas que usan este entrenamiento.' : ''),
+      buttons: [{text: 'Cancelar', role: 'cancel'}, {text: label, role: 'destructive'}],
+    });
+    await alert.present();
+    return (await alert.onDidDismiss()).role === 'destructive';
+  }
+
+  async deleteTraining() {
+    const detail = this.trainingDetail;
+    if (!detail?.id || this.deletingTraining) return;
+    if (!await this.confirmRemoval('Eliminar entrenamiento', 'Se eliminará «' + detail.title +
+      '» de la lista de entrenamientos y dejará de estar disponible para sus atletas.', 'Eliminar')) return;
+    if (this.trainingDetail !== detail) return;
+    this.deletingTraining = true;
+    try {
+      await this.trainingsApi.remove(detail.id);
+      if (this.trainingDetail === detail) this.closeTraining();
+      await this.loadTrainings();
+      await this.toast('Entrenamiento eliminado.', 'success');
+    } catch (error: any) {
+      await this.toast(error?.message ?? 'No se pudo eliminar el entrenamiento.', 'danger');
+    } finally {
+      this.deletingTraining = false;
+    }
+  }
   isAssignPlanOpen = false;
   loadingPlans = false;
   assigningPlan = false;
@@ -129,6 +209,7 @@ export class CoachAthleteDetailPage {
     private plansApi: CoachPlansService,
     private trainingsApi: CoachTrainingsService,
     private toastCtrl: ToastController,
+    private alerts: AlertController,
   ) {
     addIcons({
       barbellOutline,
@@ -136,7 +217,7 @@ export class CoachAthleteDetailPage {
       calendarOutline,
       closeCircleOutline,
       closeOutline,
-      createOutline,
+      createOutline, pencilOutline, trashOutline, addOutline, timeOutline, statsChartOutline, flagOutline, personOutline, mailOutline, callOutline, checkmarkOutline,
       peopleOutline,
       refreshOutline,
       saveOutline,
@@ -177,16 +258,33 @@ export class CoachAthleteDetailPage {
 
   async loadTrainings(id = this.athlete?.id) {
     if (!id) return;
+    this.nextTrainingPage = null;
+    this.trainings = [];
+    this.trainingSummary = null;
+    await this.fetchTrainings(id, 1);
+  }
 
-    this.loadingTrainings = true;
+  async loadMoreTrainings() {
+    if (!this.athlete || this.loadingMore || this.loadingTrainings || !this.nextTrainingPage) return;
+    await this.fetchTrainings(this.athlete.id, this.nextTrainingPage);
+  }
+
+  private async fetchTrainings(id: number, page: number) {
+    const request = ++this.listRequest;
+    this.loadingTrainings = page === 1;
+    this.loadingMore = page > 1;
+    this.trainingListError = false;
     try {
-      const { items, summary } = await this.athletesApi.trainingsWithSummary(id);
-      this.trainings = items;
+      const { items, summary, nextPage } = await this.athletesApi.trainingsWithSummary(id, page, 5);
+      if (request !== this.listRequest) return;
+      const seen = new Set(this.trainings.map(item => item.assignment_id));
+      this.trainings = [...this.trainings, ...items.filter(item => !seen.has(item.assignment_id))];
       this.trainingSummary = summary;
-    } catch (err: any) {
-      await this.toast(err?.message ?? 'No se pudieron cargar los entrenamientos.', 'danger');
+      this.nextTrainingPage = nextPage;
+    } catch {
+      if (request === this.listRequest) this.trainingListError = true;
     } finally {
-      this.loadingTrainings = false;
+      if (request === this.listRequest) this.loadingTrainings = this.loadingMore = false;
     }
   }
 
@@ -226,6 +324,9 @@ export class CoachAthleteDetailPage {
   }
 
   openAssignTraining() {
+    this.editingTraining = null;
+    this.sectionAction = null;
+    this.sectionId = undefined;
     this.isAssignTrainingOpen = true;
   }
 
@@ -235,7 +336,20 @@ export class CoachAthleteDetailPage {
 
   async onTrainingAssigned() {
     this.isAssignTrainingOpen = false;
-    await this.loadTrainings();
+    const selected = this.selectedAssignment;
+    if (!this.editingTraining) {
+      await this.loadTrainings();
+    } else if (selected && this.selectedAssignment === selected) {
+      await this.openTraining(selected);
+      const detail = this.trainingDetail;
+      if (!detail) return;
+      for (const item of this.trainings) {
+        if (item.training && item.training.id === detail.id) {
+          item.training.title = detail.title;
+          item.training.sections_count = detail.sections.length;
+        }
+      }
+    }
   }
 
   async openAssignPlan() {
@@ -384,6 +498,23 @@ export class CoachAthleteDetailPage {
       ?? null;
   }
 
+  get planCardState(): 'active' | 'renew' | 'assign' | 'scheduled' | 'pending' {
+    const plan = this.planMembership;
+    if (!plan || plan.status === 'cancelled') return 'assign';
+    if (plan.status === 'expired' || (this.planDaysUntilExpiry ?? 0) < 0) return 'renew';
+    if (plan.status === 'pending_payment') return 'pending';
+    if (!this.athlete?.active_membership && this.athlete?.future_membership) return 'scheduled';
+    return plan.status === 'active' ? 'active' : 'assign';
+  }
+
+  openPlanCard() {
+    if (this.planCardState === 'pending' && this.pendingPaymentMemberships.length) {
+      this.openPayment();
+      return;
+    }
+    void this.openAssignPlan();
+  }
+
   get planDaysUntilExpiry(): number | null {
     const endsAt = this.planMembership?.ends_at;
     if (!endsAt) return null;
@@ -397,12 +528,13 @@ export class CoachAthleteDetailPage {
   }
 
   planName(): string {
-    return this.athlete?.active_membership?.plan_name || 'Sin plan asignado';
+    return this.planCardState === 'renew' ? this.planMembership?.plan_name || 'Plan vencido' : this.athlete?.active_membership?.plan_name || 'Sin plan asignado';
   }
 
   planStatus(): string {
+    if (this.planCardState === 'renew') return 'Vencido';
     const membership = this.athlete?.active_membership;
-    if (!membership) return 'Sin membresia activa';
+    if (!membership) return 'Sin membresía activa';
     return `${this.billingLabel(membership.billing_status)} - vence ${membership.ends_at || 'sin fecha'}`;
   }
 
@@ -416,7 +548,7 @@ export class CoachAthleteDetailPage {
     const plan = this.plans.find((item) => item.id === this.planForm.coach_client_plan_id);
     if (!plan) return 'Selecciona un plan para calcular la proxima membresia.';
 
-    const baseDate = this.athlete?.future_membership?.ends_at || this.athlete?.active_membership?.ends_at;
+    const baseDate = this.planCardState === 'renew' ? null : this.athlete?.future_membership?.ends_at || this.athlete?.active_membership?.ends_at;
     const startsAt = baseDate ? this.addDays(baseDate, 1) : new Date();
     const endsAt = this.addDays(startsAt, plan.billing_cycle_days);
 
@@ -437,6 +569,14 @@ export class CoachAthleteDetailPage {
     const date = item.scheduled_for || 'Sin fecha';
     return `${sections} secciones - ${date}`;
   }
+
+  readonly coverFor = workoutCoverForSession;
+  readonly fallbackCover = useWorkoutCoverOnError;
+  readonly trainingLabels: Record<string, string> = {
+    beginner: 'Principiante', intermediate: 'Intermedio', advanced: 'Avanzado',
+    strength: 'Fuerza', cardio: 'Cardio', technique: 'Técnica', mobility: 'Movilidad', mixed: 'Mixto',
+    fitness: 'Fitness', functional_fitness: 'Funcional', weightlifting: 'Halterofilia', home_training: 'En casa',
+  };
 
   trainingStatusClass(item: CoachAthleteTrainingDTO): string {
     if (item.status === 'completed') return 'done';

@@ -41,6 +41,99 @@ describe('Saving coach training from Ionic', () => {
   });
   afterEach(() => localStorage.removeItem(key));
 
+  it('appends five series and another exercise without changing previous entries', () => {
+    const section = editor.form.sections[0];
+    const first = section.lifting_blocks![0];
+    for (let i = 0; i < 5; i++) editor.addLiftingRow(first);
+    editor.addLiftingBlock(section);
+    expect(section.lifting_blocks!.length).toBe(2);
+    expect(first.rows!.length).toBe(6);
+    expect(first.rows![0].percentage).toBe(75.5);
+    expect(section.lifting_blocks![1].rows!.length).toBe(1);
+  });
+
+  it('reveals the new fields and the next add button after rendering', async () => {
+    const list = document.createElement('div');
+    const button = document.createElement('button');
+    const row = document.createElement('div');
+    const actions = document.createElement('div');
+    actions.className = 'lifting-actions';
+    actions.append(button);
+    document.body.append(list);
+    try {
+      list.append(actions);
+      button.onclick = event => editor.revealLiftingItem(event);
+      spyOn(actions, 'scrollIntoView');
+      spyOn(row, 'scrollIntoView');
+      button.click();
+      list.insertBefore(row, actions);
+      await new Promise(requestAnimationFrame);
+      expect(actions.scrollIntoView).toHaveBeenCalled();
+      expect(row.scrollIntoView).toHaveBeenCalled();
+    } finally {
+      list.remove();
+    }
+  });
+
+  it('reveals the new exercise even after the old add button disappears', async () => {
+    const builder = document.createElement('div');
+    builder.className = 'lifting-builder';
+    builder.innerHTML = '<article class="lifting-block"><button></button></article>';
+    const button = builder.querySelector('button')!;
+    const block = document.createElement('article');
+    block.className = 'lifting-block';
+    document.body.append(builder);
+    try {
+      button.onclick = event => editor.revealLiftingItem(event, true);
+      spyOn(block, 'scrollIntoView');
+      button.click();
+      button.remove();
+      builder.append(block);
+      await new Promise(requestAnimationFrame);
+      expect(block.scrollIntoView).toHaveBeenCalled();
+    } finally {
+      builder.remove();
+    }
+  });
+
+  it('edits a regular section and adds one without rescheduling any athletes', async () => {
+    const data = { ...editor.initialTraining, visibility: 'assigned', assigned_clients: [{id: 5}, {id: 6}],
+      assigned_groups: [{id: 3}], sections: [{id: 22, name: 'WARM UP', lifting_blocks: []}] };
+    const service = new CoachTrainingsService({get: async () => ({data})} as unknown as ApiService);
+    editor.initialTraining = await service.show(10);
+    editor.contentOnly = true;
+    editor.sectionAction = 'add';
+    await editor.ngOnChanges({isOpen: new SimpleChange(false, true, false)});
+    expect(editor.form.sections.length).toBe(2);
+    expect(editor.isLiftingEnabled(editor.form.sections[0])).toBeFalse();
+    editor.form.sections[0].name = 'Movilidad';
+    editor.form.sections[1].name = 'Fuerza';
+    await editor.createTraining();
+    const [url, body] = postForm.calls.mostRecent().args;
+    expect(url).toBe('coach/trainings/10');
+    expect(body.get('_method')).toBe('PATCH');
+    expect(body.get('sections[0][id]')).toBe('22');
+    expect(body.get('sections[1][name]')).toBe('Fuerza');
+    for (const key of ['assigned_client_ids[]', 'assigned_group_ids[]', 'visibility', 'scheduled_at']) {
+      expect(body.has(key)).toBeFalse();
+    }
+  });
+
+  it('removes only the selected section from the edit copy', async () => {
+    editor.initialTraining!.sections.push({id: 22, name: 'Movilidad'});
+    editor.contentOnly = true;
+    editor.sectionAction = 'remove';
+    editor.sectionId = 21;
+    await editor.ngOnChanges({isOpen: new SimpleChange(false, true, false)});
+    expect(editor.initialTraining!.sections.length).toBe(2);
+    expect(editor.form.sections.map(section => section.id)).toEqual([22]);
+    expect(postForm).not.toHaveBeenCalled();
+    await editor.createTraining();
+    const body = postForm.calls.mostRecent().args[1];
+    expect(body.get('sections[0][id]')).toBe('22');
+    expect(body.has('sections[1][id]')).toBeFalse();
+  });
+
   it('blocks an invalid percentage or fractional reps before sending the multipart request', async () => {
     const row = editor.form.sections[0].lifting_blocks![0].rows![0];
     row.percentage = 101;

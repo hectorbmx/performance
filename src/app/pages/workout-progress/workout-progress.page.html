@@ -39,5 +39,7 @@
 <article class="session-detail" *ngIf="detail as d"><h3>{{d.prescription.content.title}}</h3><p>{{d.status}} · {{d.summary.work_sets_completed}} series de trabajo completadas · {{d.summary.tonnage_kg===null ? 'Sin carga medida' : d.summary.tonnage_kg+' kg'}}{{d.summary.tonnage_complete ? '' : ' · parcial'}}</p>
 <p *ngFor="let muscle of d.summary.direct_muscle_series | keyvalue">{{muscle.key}}: {{muscle.value}} series directas</p>
 <div *ngFor="let section of d.prescription.content.sections"><div *ngFor="let e of section.exercises"><h4>{{e.name}}</h4><div *ngFor="let set of e.sets"><p>Serie {{set.set_number}}: prescrito {{set.prescribed.reps_min}}–{{set.prescribed.reps_max}} reps · RIR {{set.prescribed.rir ?? 'sin objetivo'}}</p>
-<p *ngIf="detailRecords[set.uuid] as result; else unrecorded">Realizado: {{result.status}} · {{result.type}} · {{result.actual_load ?? 'sin carga'}} {{result.load_unit}} × {{result.actual_reps ?? 'sin reps'}} · RIR {{result.actual_rir ?? 'no indicado'}} · {{result.notes}}</p><ng-template #unrecorded><p>Sin registrar</p></ng-template></div></div></div>
+<p *ngIf="detailRecords[set.uuid] as result; else unrecorded">Realizado: {{result.status}} · {{result.type}} · {{result.actual_load ?? 'sin carga'}} {{result.load_unit}} × {{result.actual_reps ?? 'sin reps'}} · RIR {{result.actual_rir ?? 'no indicado'}} · {{result.notes}}
+  <span *ngIf="result.actual_rest_seconds != null"><br>Descanso programado · {{set.prescribed.rest_seconds ?? 120}} s · Registrado · {{result.actual_rest_seconds}} s</span>
+</p><ng-template #unrecorded><p>Sin registrar</p></ng-template></div></div></div>
 </article></section></main></ion-content>

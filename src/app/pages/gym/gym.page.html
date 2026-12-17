@@ -9,6 +9,15 @@
       <a routerLink="/account">Mi cuenta y privacidad</a>
     </header>
 
+    <section class="membership-notice" *ngIf="auth.client()?.is_active && auth.membershipState() === 'expired' && auth.coachServiceAllowed() === false">
+      <div *ngIf="!noticeCollapsed" role="status">
+        <h2>Tu membresía venció</h2>
+        <p>Tu sesión sigue abierta. Puedes usar GYM y el temporizador. Renueva para volver a ver los entrenamientos de tu coach.</p>
+      </div>
+      <a routerLink="/subscription-history">Renovar membresía</a>
+      <button *ngIf="!noticeCollapsed" type="button" (click)="noticeCollapsed = true">Continuar en GYM</button>
+    </section>
+
     <a class="gym-card gym-card-primary" routerLink="/workout-builder">
       <span class="card-icon"><ion-icon name="add-outline" aria-hidden="true"></ion-icon></span>
       <span class="card-copy"><h2>Crear mi rutina</h2><p>Elige un ejercicio, confirma su equipo y prepara tu sesión.</p></span>

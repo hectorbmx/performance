@@ -14,6 +14,27 @@ describe('WorkoutProgressPage',()=>{
     await page.ionViewWillEnter();expect(page.points.length).toBe(1);expect(page.points[0].kind).toBe('tested');expect(page.progress?.goals).toEqual([]);
     expect(Number.isFinite(page.points[0].x)).toBeTrue();expect(Number.isFinite(page.points[0].y)).toBeTrue();
   });
+  it('matches the chart markers to their legend and keeps labels readable in both themes', async () => {
+    const fixture = TestBed.createComponent(WorkoutProgressPage);
+    await fixture.componentInstance.ionViewWillEnter();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    await root.querySelector('ion-content')!.getScrollElement();
+    const palette = document.documentElement.classList;
+    const initial = palette.contains('ion-palette-dark');
+    try {
+      for (const dark of [true, false]) {
+        palette.toggle('ion-palette-dark', dark);
+        const marker = getComputedStyle(root.querySelector('.chart-card circle')!);
+        const legend = getComputedStyle(root.querySelector('.legend-dot.tested')!);
+        const label = getComputedStyle(root.querySelector('.chart-card svg text')!);
+        expect(marker.fill).toBe(legend.backgroundColor);
+        expect(label.fill).toBe(dark ? 'rgb(242, 242, 247)' : 'rgb(0, 0, 0)');
+      }
+    } finally {
+      palette.toggle('ion-palette-dark', initial);
+    }
+  });
   it('retries an uncertain goal with exactly the same request and fields',async()=>{
     await page.ionViewWillEnter();page.goal.load='80';page.goal.scheduled_for='2026-12-01';
     const calls:unknown[]=[];request.and.callFake(async(method:string,path:string,body:unknown)=>{calls.push(structuredClone(body));throw {status:0,message:'offline'};});

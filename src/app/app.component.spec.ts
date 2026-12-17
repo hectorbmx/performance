@@ -8,7 +8,7 @@ import { PushRegistrationService } from './services/push-registration.service';
 
 describe('AppComponent session notice',()=>{
   it('offers retry and local logout when the server cannot verify the session',async()=>{
-    const auth={sessionNotice:signal('No se pudo verificar la sesión'),sessionState:signal('offline'),revalidateSession:jasmine.createSpy().and.resolveTo(),logout:jasmine.createSpy().and.resolveTo()};
+    const auth={context:signal(null),sessionNotice:signal('No se pudo verificar la sesión'),sessionState:signal('offline'),revalidateSession:jasmine.createSpy().and.resolveTo(),logout:jasmine.createSpy().and.resolveTo()};
     await TestBed.configureTestingModule({imports:[AppComponent],providers:[provideRouter([]),
       {provide:AuthService,useValue:auth},{provide:WorkoutOfflineService,useValue:{}},
       {provide:PushRegistrationService,useValue:{init:()=>undefined}},

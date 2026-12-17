@@ -1,10 +1,10 @@
 .detail-content,
 .edit-content {
-  --background: #f6f8fb;
+  --background: var(--coach-bg, #f6f8fb);
 }
 
 ion-toolbar {
-  --background: #0f172a;
+  --background: var(--coach-header, #0f172a);
   --color: #ffffff;
 }
 
@@ -15,10 +15,10 @@ ion-toolbar {
   align-items: center;
   margin: 6px 16px 12px;
   padding: 12px;
-  border: 1px solid #e2e5ec;
+  border: 1px solid var(--coach-surface, #e2e5ec);
   border-radius: 17px;
-  background: #fff;
-  color: #192235;
+  background: var(--coach-card, #fff);
+  color: var(--coach-text, #192235);
 
   h1 {
     margin: 0 0 2px;
@@ -29,14 +29,14 @@ ion-toolbar {
 
   p {
     margin: 0;
-    color: #5c687c;
+    color: var(--coach-muted, #5c687c);
     font-size: 12px;
     overflow-wrap: anywhere;
   }
 
   ion-chip {
-    --background: #dcfae7;
-    --color: #166534;
+    --background: var(--coach-success-soft, #dcfae7);
+    --color: var(--coach-success, #166534);
     margin: 0;
     min-height: 0;
     height: 22px;
@@ -45,8 +45,8 @@ ion-toolbar {
   }
 
   ion-chip.inactive {
-    --background: #f0f1f5;
-    --color: #475569;
+    --background: var(--coach-surface, #f0f1f5);
+    --color: var(--coach-muted, #475569);
   }
 }
 
@@ -57,8 +57,8 @@ ion-toolbar {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #e6edff;
-  color: #3054d7;
+  background: var(--coach-blue-soft, #e6edff);
+  color: var(--coach-link, #3054d7);
   font-size: 17px;
   font-weight: 700;
 
@@ -75,7 +75,7 @@ ion-toolbar {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   padding-top: 10px;
-  border-top: 1px solid #e8ebf1;
+  border-top: 1px solid var(--coach-border, #e8ebf1);
   text-align: center;
 
   div {
@@ -86,17 +86,17 @@ ion-toolbar {
   }
 
   div + div {
-    border-inline-start: 1px solid #e8ebf1;
+    border-inline-start: 1px solid var(--coach-border, #e8ebf1);
   }
 
   dt {
-    color: #5c687c;
+    color: var(--coach-muted, #5c687c);
     font-size: 11px;
   }
 
   .plan-alert dt,
   .plan-alert dd {
-    color: #b91c1c;
+    color: var(--coach-danger, #b91c1c);
   }
 
   .plan-alert ion-icon {
@@ -122,8 +122,8 @@ ion-toolbar {
   min-height: 32px;
   padding: 4px 9px;
   border-radius: 8px;
-  background: #fff3cd;
-  color: #754800;
+  background: var(--coach-warning-soft, #fff3cd);
+  color: var(--coach-warning, #754800);
   font-size: 12px;
   font-weight: 650;
 
@@ -136,24 +136,24 @@ ion-toolbar {
   margin: 12px 16px;
   padding: 14px;
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--coach-card, #ffffff);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 
   h3 {
     margin: 4px 0;
-    color: #111827;
+    color: var(--coach-text, #111827);
     font-size: 16px;
   }
 
   p {
     margin: 0;
-    color: #64748b;
+    color: var(--coach-muted, #64748b);
     font-size: 13px;
   }
 
   ion-item {
-    --background: #f8fafc;
-    --color: #111827;
+    --background: var(--coach-surface, #f8fafc);
+    --color: var(--coach-text, #111827);
     --border-radius: 8px;
     --highlight-color-focused: #22c55e;
     --padding-start: 12px;
@@ -163,19 +163,19 @@ ion-toolbar {
     ion-input,
     ion-textarea,
     ion-select {
-      --color: #111827;
+      --color: var(--coach-text, #111827);
       --placeholder-color: #94a3b8;
-      color: #111827;
+      color: var(--coach-text, #111827);
     }
   }
 
   ion-label {
-    color: #111827;
+    color: var(--coach-text, #111827);
   }
 
   ion-input {
-    --color: #111827;
-    --placeholder-color: #64748b;
+    --color: var(--coach-text, #111827);
+    --placeholder-color: var(--coach-muted, #64748b);
   }
 
   ion-button {
@@ -195,7 +195,7 @@ ion-toolbar {
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid var(--coach-surface, #eef2f7);
 
   &:last-child {
     border-bottom: 0;
@@ -208,8 +208,8 @@ ion-toolbar {
   display: grid;
   place-items: center;
   border-radius: 8px;
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--coach-blue-soft, #dbeafe);
+  color: var(--coach-link, #2563eb);
   flex: 0 0 auto;
 }
 
@@ -239,37 +239,35 @@ ion-toolbar {
 }
 
 .training-status.scheduled {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--coach-blue-soft, #dbeafe);
+  color: var(--coach-link, #1d4ed8);
 }
 
 .training-status.progress {
-  background: #fef3c7;
-  color: #a16207;
+  background: var(--coach-warning-soft, #fef3c7);
+  color: var(--coach-warning, #a16207);
 }
 
 .training-status.done {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--coach-success-soft, #dcfce7);
+  color: var(--coach-success, #15803d);
 }
 
 .training-status.muted {
-  background: #e5e7eb;
-  color: #4b5563;
+  background: var(--coach-surface, #e5e7eb);
+  color: var(--coach-muted, #4b5563);
 }
 
 .state-row {
   border-bottom: 0;
-  color: #64748b;
+  color: var(--coach-muted, #64748b);
 
   ion-spinner {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
   }
 }
 
-.plan-panel {
-  margin-bottom: 22px;
-}
+
 
 .edit-panel {
   margin-top: 16px;
@@ -283,12 +281,12 @@ ion-toolbar {
 
   h2 {
     margin: 0;
-    color: #111827;
+    color: var(--coach-text, #111827);
     font-size: 16px;
   }
 
   ion-icon {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
   }
 }
 
@@ -310,15 +308,15 @@ ion-toolbar {
     padding: 8px 4px;
     border: 0;
     border-radius: 8px;
-    background: #ffffff;
-    color: #111827;
+    background: var(--coach-card, #ffffff);
+    color: var(--coach-text, #111827);
     font-weight: 700;
     font-size: 11px;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
   }
 
   ion-icon {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
     font-size: 20px;
   }
 }
@@ -327,35 +325,26 @@ ion-toolbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #64748b;
+  color: var(--coach-muted, #64748b);
 
   ion-spinner {
-    color: #2563eb;
+    color: var(--coach-link, #2563eb);
   }
 }
 
 
-.future-plan,
 .membership-context,
 .assignment-preview,
 .empty-note {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f8fafc;
-  color: #475569;
+  background: var(--coach-surface, #f8fafc);
+  color: var(--coach-muted, #475569);
   font-size: 13px;
 }
 
-.future-plan {
-  display: grid;
-  gap: 4px;
 
-  strong {
-    color: #111827;
-    font-size: 12px;
-  }
-}
 
 .membership-context {
   display: grid;
@@ -367,24 +356,24 @@ ion-toolbar {
   }
 
   strong {
-    color: #111827;
+    color: var(--coach-text, #111827);
   }
 }
 
 .assignment-preview {
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border: 1px solid var(--coach-border, #bfdbfe);
+  background: var(--coach-blue-soft, #eff6ff);
+  color: var(--coach-link, #1d4ed8);
   font-weight: 700;
 }
 
 .empty-note {
-  background: #fff7ed;
-  color: #c2410c !important;
+  background: var(--coach-warning-soft, #fff7ed);
+  color: var(--coach-warning, #c2410c) !important;
 }
 
 .assign-plan-panel ion-select {
-  --color: #111827;
+  --color: var(--coach-text, #111827);
   --placeholder-color: #94a3b8;
 }
 
@@ -398,12 +387,12 @@ ion-toolbar {
   font: inherit;
   cursor: pointer;
 
-  &:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-  &:active { background: #eff6ff; }
+  &:focus-visible { outline: 2px solid var(--coach-link, #2563eb); outline-offset: 2px; }
+  &:active { background: var(--coach-blue-soft, #eff6ff); }
 }
 
 .training-detail {
-  h2 { color: #111827; font-size: 18px; }
+  h2 { color: var(--coach-text, #111827); font-size: 18px; }
   p + p { margin-top: 8px; }
 }
 
@@ -413,24 +402,37 @@ ion-toolbar {
   padding: 10px;
   margin-top: 8px;
   border-radius: 8px;
-  background: #f8fafc;
-  color: #111827;
+  background: var(--coach-surface, #f8fafc);
+  color: var(--coach-text, #111827);
 }
 
 :host { --ion-color-primary: #3054d7; }
 :host > ion-header { box-shadow: none; }
-:host > ion-header ion-toolbar { --background: #f2f2f8; --color: #3054d7; --border-width: 0; }
-:host > ion-header ion-button { --background: #fff; --border-radius: 50%; width: 36px; height: 36px; }
-.detail-content { --background: #f2f2f8; }
-:host > ion-header ion-title { color: #192235; }
+:host > ion-header ion-toolbar { --background: var(--coach-bg, #f2f2f8); --color: var(--coach-link, #3054d7); --border-width: 0; }
+:host > ion-header ion-button { --background: var(--coach-card, #fff); --border-radius: 50%; width: 36px; height: 36px; }
+.detail-content { --background: var(--coach-bg, #f2f2f8); }
+:host > ion-header ion-title { color: var(--coach-text, #192235); }
 .panel { border-radius: 18px; box-shadow: 0 2px 2px #15244905; }
 .action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; box-shadow: none; }
-.action-grid button { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 44px; padding: 8px 10px; gap: 7px; border: 1px solid #e2e5ec; border-radius: 14px; font-size: 12px; box-shadow: none; }
-.action-grid ion-icon { flex-shrink: 0; color: #3054d7; font-size: 16px; }
-.action-grid button:nth-child(2) ion-icon { color: #7652d7; }
-.action-grid button:nth-child(4) ion-icon { color: #bb621e; }
-.panel-title h2 { font-size: 12px; font-weight: 500; text-transform: uppercase; color: #526789; }
+.action-grid button { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 44px; padding: 8px 10px; gap: 7px; border: 1px solid var(--coach-surface, #e2e5ec); border-radius: 14px; font-size: 12px; box-shadow: none; }
+.action-grid ion-icon { flex-shrink: 0; color: var(--coach-link, #3054d7); font-size: 16px; }
+.action-grid button:nth-child(2) ion-icon { color: var(--coach-purple, #7652d7); }
+.action-grid button:nth-child(4) ion-icon { color: var(--coach-warning, #bb621e); }
+.panel-title h2 { font-size: 12px; font-weight: 500; text-transform: uppercase; color: var(--coach-muted, #526789); }
 .training-row { min-height: 54px; }
-.training-icon { border-radius: 12px; background: #e5edff; }
+.training-icon { border-radius: 12px; background: var(--coach-blue-soft, #e5edff); }
 @media (min-width: 768px) { .detail-hero, .panel { max-width: 828px; margin-inline: auto; } }
 
+
+.more-trainings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  color: var(--coach-link, #3054d7);
+  font-size: 13px;
+  ion-spinner { width: 18px; height: 18px; }
+}

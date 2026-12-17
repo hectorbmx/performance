@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AppearanceService } from '../../services/appearance.service';
+import { SeriesRestService } from '../../services/series-rest.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -14,6 +16,12 @@ import { Preferences } from '@capacitor/preferences';
   templateUrl: './account.page.html', styleUrls: ['./account.page.scss'],
 })
 export class AccountPage {
+  readonly appearance = inject(AppearanceService);
+  readonly rest = inject(SeriesRestService);
+  async setAlerts(input: HTMLInputElement) {
+    await this.rest.allowAlerts(input.checked);
+    input.checked = this.rest.alerts();
+  }
   firstName = ''; lastName = ''; password = ''; confirmation = false; deleting = false; busy = false; error = '';
   constructor(public auth: AuthService, private api: ApiService, private router: Router, private toasts: ToastController) {}
   async ionViewWillEnter(): Promise<void> {

@@ -7,4 +7,7 @@
     </ng-container>
   </div>
   <ion-router-outlet></ion-router-outlet>
+  <button type="button" class="rest-shortcut" *ngIf="showRestShortcut() && rest.active() && rest.active()?.execution !== rest.visibleLifting()" (click)="openRest()">
+    {{rest.active()?.pausedAt != null ? 'En pausa' : rest.remaining() <= 0 ? '¡Listo!' : 'Descanso'}} · {{clock(rest.remaining())}} ↗
+  </button>
 </ion-app>

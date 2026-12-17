@@ -1,0 +1,46 @@
+.target-chips {
+  align-items: center;
+}
+
+.rir-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--athlete-blue-soft, #e8f2ff);
+  color: var(--athlete-link, #005cbe);
+  font-size: 12px;
+  font-weight: 600;
+  ion-icon { font-size: 17px; }
+}
+
+.rir-help {
+  --width: min(360px, 90vw);
+  --height: auto;
+  --max-height: 90vh;
+  --border-radius: 22px;
+  --background: var(--app-card);
+}
+
+.rir-body {
+  padding: 22px;
+  overflow-y: auto;
+  color: var(--app-text);
+  h2 { margin: 0; font-size: 21px; }
+  p { font-size: 15px; line-height: 1.45; }
+  .rir-example {
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--athlete-blue-soft, #e8f2ff);
+  }
+  button {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    background: var(--app-action-bg, #0064d2);
+    color: white;
+    font-weight: 600;
+  }
+}

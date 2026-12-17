@@ -1,0 +1,43 @@
+@use '../athlete-design' as athlete;
+@include athlete.base;
+
+.home-header { padding-top: var(--ion-safe-area-top, 0px); margin-bottom: 24px; gap: 12px; align-items: center; }
+.user-greeting { min-width: 0; gap: 12px; }
+.avatar-wrapper { width: 60px; height: 60px; border: 2px solid var(--athlete-card, #fff); background: var(--athlete-blue-soft, #e8f2ff); box-shadow: 0 2px 8px #0000000a; }
+.greeting-label { color: var(--athlete-muted, #68686e); font-size: 12px; letter-spacing: .03em; }
+.user-name { color: var(--athlete-text, #1c1c1e); font-size: 22px; line-height: 1.18; }
+.header-actions { gap: 6px; }
+.streak-chip, .notification-icon { background: var(--athlete-card, #fff); border: 0; border-radius: 50%; color: var(--athlete-link, #007aff); width: 48px; height: 48px; flex: 0 0 48px; }
+.streak-chip { padding: 0 5px; gap: 3px; }
+.streak-chip ion-icon, .notification-icon > ion-icon { width: 26px; height: 26px; font-size: 26px; flex: 0 0 26px; color: var(--athlete-link, #007aff); }
+.streak-chip span { min-width: 8px; font-size: 13px; }
+.notification-badge { top: 1px; right: 1px; min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; border: 2px solid var(--athlete-card, #fff); box-sizing: content-box; }
+.greeting-text { min-width: 0; }
+.user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar-wrapper { flex-shrink: 0; }
+.calendar-strip { gap: 8px; margin-bottom: 20px; }
+.day-item { background: var(--athlete-card, #fff); border: 0; border-radius: 18px; box-shadow: none; min-height: 72px; }
+.day-number { color: var(--athlete-text, #1c1c1e); font-size: 22px; font-weight: 600; }
+.day-name { color: var(--athlete-muted, #68686e); font-size: 13px; }
+.day-item.active { background: var(--app-action-bg, #007aff); box-shadow: 0 4px 12px #007aff24; }
+.day-item.active .day-number, .day-item.active .day-name { color: #fff; }
+.section-header { margin-top: 28px; margin-bottom: 12px; gap: 10px; }
+.section-title { color: var(--athlete-text, #1c1c1e); font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
+.view-details { color: var(--athlete-link, #007aff); font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
+.tip-preview-card, .performance-card, .upcoming-item { background: var(--athlete-card, #fff); border: 0; border-radius: 20px; box-shadow: none; }
+.tip-preview-card { padding: 16px; }
+.tip-preview-bg { opacity: .06; }
+.tip-preview-main h3, .upcoming-name { color: var(--athlete-text, #1c1c1e); font-size: 17px; font-weight: 600; }
+.tip-preview-main p, .upcoming-date { color: var(--athlete-muted, #68686e); font-size: 14px; line-height: 1.45; }
+.tip-preview-meta span { background: var(--athlete-blue-soft, #e8f2ff); color: var(--athlete-link, #0064d2); font-size: 11px; text-transform: none; }
+.performance-card { min-width: 0; padding: 16px 8px; }
+.progress-value { color: var(--athlete-text, #1c1c1e); font-size: 26px; }
+.progress-label, .performance-copy { color: var(--athlete-muted, #68686e); font-size: 12px; }
+.workout-card { border-radius: 24px; border: 0; box-shadow: none; }
+@media (max-width: 439px) { .home-header { flex-wrap: wrap; } .header-actions { margin-left: auto; } }
+.tip-preview-card::after { background: transparent; }
+.tip-preview-main h4 { color: var(--athlete-text, #1c1c1e); font-size: 17px; font-weight: 600; }
+.tip-preview-main small { color: var(--athlete-muted, #68686e); font-size: 12px; }
+.tips-preview-loading, .tips-preview-empty { background: var(--athlete-card, #fff); color: var(--athlete-muted, #68686e); border: 0; }
+.progress-bg { stroke: var(--athlete-border, #e5e5ea); }
+.progress-label { letter-spacing: 0; text-transform: none; }

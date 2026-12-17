@@ -2,7 +2,7 @@
   --width: min(84vw, 320px);
 
   ion-content {
-    --background: #111827;
+    --background: var(--coach-card, #111827);
     color: #ffffff;
   }
 }
@@ -45,7 +45,7 @@ h2 {
 
   ion-item {
     --background: transparent;
-    --color: #e5e7eb;
+    --color: var(--coach-text, #e5e7eb);
     --border-radius: 8px;
     --padding-start: 12px;
     --inner-padding-end: 10px;
@@ -58,7 +58,7 @@ h2 {
   }
 
   ion-item.active-menu-item ion-icon {
-    color: #bfdbfe;
+    color: var(--coach-link, #bfdbfe);
   }
 
   ion-icon {
@@ -103,7 +103,7 @@ h2 {
 
 .coach-tabs {
   ion-tab-bar {
-    --background: #0f172a;
+    --background: var(--coach-header, #0f172a);
     --border: 1px solid rgba(148, 163, 184, 0.16);
   }
 
@@ -114,8 +114,8 @@ h2 {
 }
 
 .coach-tabs {
-  ion-tab-bar { --background: #fff; --border: 1px solid #dddfe8; padding-top: 5px; min-height: 64px; }
-  ion-tab-button { --color: #70768a; --color-selected: #3054d7; }
+  ion-tab-bar { --background: var(--coach-card, #fff); --border: 1px solid var(--coach-border, #dddfe8); padding-top: 5px; min-height: 64px; }
+  ion-tab-button { --color: var(--coach-muted, #70768a); --color-selected: var(--coach-link, #3054d7); }
   ion-tab-button ion-icon { font-size: 23px; }
   ion-tab-button ion-label { font-size: 9px; margin-top: 4px; }
 }

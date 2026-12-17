@@ -7,9 +7,10 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" [class.lift-resting]="restNext">
   <div class="td-shell">
 
+    <p role="alert" *ngIf="errorMsg">{{errorMsg}}</p>
     <!-- Loading -->
     <div class="td-loading" *ngIf="loading">
       <ion-spinner name="crescent"></ion-spinner>
@@ -129,14 +130,20 @@
 
             <div class="td-lifting" *ngIf="hasLifting(section)">
               <article class="td-lift-block" *ngFor="let block of section.lifting_blocks">
+                @if (liftingInfo[block.id]; as info) {
                 <div class="td-lift-block-head">
+                  <b class="lift-number" aria-label="Ejercicio">{{ info.number }}</b>
                   <div>
                     <h3>{{ block.exercise_name }}</h3>
                     <p *ngIf="block.notes">{{ block.notes }}</p>
                   </div>
-                  <ion-icon name="barbell-outline"></ion-icon>
+                  <button class="lift-toggle" *ngIf="info.total && info.done === info.total" type="button" [attr.aria-expanded]="!info.folded" (click)="info.folded = !info.folded">{{info.folded ? 'Ver series' : 'Ocultar'}}</button>
                 </div>
-
+                <div class="lift-progress">
+                  <progress [value]="info.done" [max]="info.total"></progress>
+                  {{info.done}} de {{info.total}} series
+                </div>
+                @if (!info.folded) {
                 <div class="td-lift-row" *ngFor="let row of block.rows; trackBy: trackByLiftingRowId">
                   <div class="td-lift-row-meta">
                     <span class="td-lift-intensity">{{ liftingPrescription(row) }}</span>
@@ -147,13 +154,16 @@
                   <div class="td-lift-sets">
                     <div
                       class="td-lift-set"
+                      [id]="'lift-' + assignmentId + '-' + liftingSetKey(row.id, set.set_number)"
+                      [class.lift-next]="nextKey === liftingSetKey(row.id, set.set_number)"
                       *ngFor="let set of row.set_statuses; trackBy: trackBySetNumber"
                       [class.is-completed]="set.status === 'completed'"
                       [class.is-failed]="set.status === 'failed'"
                       [class.is-saving]="savingLiftingKey === liftingSetKey(row.id, set.set_number)"
                     >
                       <div class="td-lift-set-label">
-                        <span>Set {{ set.set_number }}</span>
+                        <span>Set {{ set.set_number }}{{nextKey === liftingSetKey(row.id, set.set_number) ? ' · Siguiente' : ''}}</span>
+                        <small *ngIf="set.actual_rest_seconds != null">Descanso real {{clock(set.actual_rest_seconds)}}</small>
                         <strong>{{ row.reps }} reps</strong>
                       </div>
 
@@ -167,7 +177,7 @@
                           *ngIf="set.status !== 'completed'"
                           type="button"
                           class="td-set-btn td-set-ok"
-                          [disabled]="savingLiftingKey === liftingSetKey(row.id, set.set_number)"
+                          [disabled]="!!savingLiftingKey || endingRest"
                           (click)="saveLiftingSetStatus(row, set, 'completed')"
                           aria-label="Marcar set completado"
                         >
@@ -177,7 +187,7 @@
                           *ngIf="set.status !== 'failed'"
                           type="button"
                           class="td-set-btn td-set-fail"
-                          [disabled]="savingLiftingKey === liftingSetKey(row.id, set.set_number)"
+                          [disabled]="!!savingLiftingKey || endingRest"
                           (click)="saveLiftingSetStatus(row, set, 'failed')"
                           aria-label="Marcar set fallado"
                         >
@@ -187,6 +197,8 @@
                     </div>
                   </div>
                 </div>
+              }
+                }
               </article>
             </div>
 
@@ -496,3 +508,7 @@
 
   </div>
 </ion-content>
+
+<app-series-rest *ngIf="restNext as next" [number]="next.number" [total]="liftingInfo[next.blockId].total"
+  [exercise]="next.exercise" [prescription]="prescription(next.row)" [previous]="previousSet"
+  [endingRest]="endingRest" [restError]="restError" (finish)="finishRest()" (discard)="discardRest()" />

@@ -17,7 +17,7 @@ import {
 @Component({
   selector: 'app-timer',
   templateUrl: './timer.page.html',
-  styleUrls: ['./timer.page.scss'],
+  styleUrls: ['./timer.page.scss', './timer-controls.scss'],
   standalone: true,
   imports: [
     CommonModule,

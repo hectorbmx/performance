@@ -1,4 +1,4 @@
-<ion-modal [isOpen]="isOpen" [canDismiss]="canDismiss" (willDismiss)="cancelDictation()" (didDismiss)="close()">
+<ion-modal (didPresent)="showSelectedSection($event)" [isOpen]="isOpen" [canDismiss]="canDismiss" (willDismiss)="cancelDictation()" (didDismiss)="close()">
   <ng-template>
     <ion-header>
       <ion-toolbar>
@@ -28,7 +28,7 @@
         <div class="two-col general-inline-row">
           <ion-item>
             <ion-label position="stacked">Fecha</ion-label>
-            <ion-input type="date" [(ngModel)]="form.scheduled_at"></ion-input>
+            <ion-input type="date" [disabled]="contentOnly" [(ngModel)]="form.scheduled_at"></ion-input>
           </ion-item>
 
           <ion-item>
@@ -49,7 +49,7 @@
 
           <ion-item>
             <ion-label position="stacked">Visibilidad</ion-label>
-            <ion-select [(ngModel)]="form.visibility" interface="popover">
+            <ion-select [disabled]="contentOnly" [(ngModel)]="form.visibility" interface="popover">
               <ion-select-option value="assigned">Asignado</ion-select-option>
               <ion-select-option value="free">Libre</ion-select-option>
             </ion-select>
@@ -118,7 +118,7 @@
         </div>
       </section>
 
-      <section class="form-panel" *ngIf="form.visibility === 'assigned'">
+      <section class="form-panel" *ngIf="!contentOnly && form.visibility === 'assigned'">
         <div class="panel-title">
           <h2>Asignacion</h2>
           <ion-button
@@ -302,13 +302,9 @@
                 <h4>Esquema lifting</h4>
                 <p>Define ejercicios, series, porcentajes y descansos.</p>
               </div>
-              <ion-button fill="outline" size="small" (click)="addLiftingBlock(section)">
-                <ion-icon slot="start" name="add-circle-outline"></ion-icon>
-                Ejercicio
-              </ion-button>
             </div>
 
-            <article class="lifting-block" *ngFor="let block of section.lifting_blocks; let blockIndex = index">
+            <article class="lifting-block" *ngFor="let block of section.lifting_blocks; let blockIndex = index; let lastBlock = last">
               <div class="lifting-block-head">
                 <strong>Ejercicio {{ blockIndex + 1 }}</strong>
                 <ion-button fill="clear" color="danger" size="small" (click)="removeLiftingBlock(section, blockIndex)">
@@ -330,10 +326,6 @@
 
               <div class="lifting-rows-head">
                 <span>Series de trabajo</span>
-                <ion-button fill="clear" size="small" (click)="addLiftingRow(block)">
-                  <ion-icon slot="start" name="add-circle-outline"></ion-icon>
-                  Serie
-                </ion-button>
               </div>
 
               <div class="lifting-row" *ngFor="let row of block.rows; let rowIndex = index">
@@ -361,7 +353,25 @@
                   <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
                 </ion-button>
               </div>
+              <div class="lifting-actions">
+                <ion-button class="lifting-add" fill="clear"
+                  [attr.aria-label]="'Agregar serie al ejercicio ' + (blockIndex + 1)"
+                  (click)="addLiftingRow(block); revealLiftingItem($event)">
+                  <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+                  Serie
+                </ion-button>
+                <ion-button *ngIf="lastBlock" class="lifting-add" fill="outline" aria-label="Agregar ejercicio"
+                  (click)="addLiftingBlock(section); revealLiftingItem($event, true)">
+                  <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+                  Ejercicio
+                </ion-button>
+              </div>
             </article>
+            <ion-button *ngIf="!section.lifting_blocks?.length" class="lifting-add" expand="block" fill="outline"
+              (click)="addLiftingBlock(section); revealLiftingItem($event, true)">
+              <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+              Agregar ejercicio
+            </ion-button>
           </div>
 
         </article>

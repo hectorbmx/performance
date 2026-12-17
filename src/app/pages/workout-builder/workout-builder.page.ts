@@ -15,7 +15,7 @@ import { BuilderExercise, CatalogExercise, GeneratedWorkoutInput, PrescriptionRe
 type Candidate = { id: number; code: string; names: { es: string }; score: number; reasons: string[]; primary_muscles?: string[]; demo_gif_url?: string | null };
 @Component({
   selector:'app-workout-builder',standalone:true,imports:[CommonModule,FormsModule,IonBackButton,IonButton,IonButtons,IonContent,IonHeader,IonFooter,IonTitle,IonToolbar,IonRefresher,IonRefresherContent,IonModal,IonIcon],
-  templateUrl:'./workout-builder.page.html',styleUrls:['./workout-builder.page.scss'],
+  templateUrl:'./workout-builder.page.html',styleUrls:['./workout-builder.page.scss', './routine.scss'],
 })
 export class WorkoutBuilderPage {
   readonly workouts = inject(WorkoutOfflineService); private router = inject(Router);

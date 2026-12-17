@@ -1,0 +1,23 @@
+@use '../../athlete-design' as athlete;
+@include athlete.base;
+.activity-content { --background: var(--athlete-bg, #f2f2f7); }
+.activity-shell { background: var(--athlete-bg, #f2f2f7); max-width: 800px; margin-inline: auto; }
+.activity-header ion-toolbar { --background: var(--athlete-bg, #f2f2f7); --color: var(--athlete-text, #1c1c1e); }
+.activity-header ion-button, .activity-header ion-back-button { --color: var(--athlete-link, #007aff); }
+.activity-hero, .summary-tile, .calendar-panel, .detail-panel, .lifting-panel { background: var(--athlete-card, #fff); border: 0; box-shadow: none; }
+.activity-hero h1 { color: var(--athlete-text, #1c1c1e); font-size: 34px; }
+.activity-hero p, .activity-hero span, .summary-tile span { color: var(--athlete-muted, #68686e); letter-spacing: 0; text-transform: none; }
+.hero-icon { background: var(--athlete-blue-soft, #e8f2ff); border: 0; }
+.hero-icon ion-icon { color: var(--athlete-link, #007aff); }
+.summary-tile.is-positive strong { color: var(--athlete-success, #237b43); }
+.summary-tile.is-negative strong { color: var(--athlete-danger, #c93432); }
+.status-pill.completed { background: var(--athlete-success-soft, #e2f4e9); color: var(--athlete-success, #237b43); }
+.status-pill.missed { background: var(--athlete-danger-soft, #ffebea); color: var(--athlete-danger, #c93432); }
+.status-pill.scheduled { background: var(--athlete-blue-soft, #e8f2ff); color: var(--athlete-link, #0064d2); }
+.status-pill.free_completed { background: var(--athlete-purple-soft, #f0eafa); color: var(--athlete-purple, #7041aa); }
+.status-pill.rest { background: var(--athlete-bg, #f2f2f7); color: var(--athlete-muted, #68686e); }
+.lifting-card, .selected-lifting-card, .lifting-chart-panel { background: var(--athlete-surface, #f8f8fb); border-color: var(--athlete-border, #e5e5ea); }
+.lifting-chart-head p, .lifting-chart-toggle button, .lifting-selected-pill { color: var(--athlete-link, #0064d2); }
+.lifting-chart-toggle button { min-height: 44px; font-size: 13px; }
+.lifting-chart-toggle button.is-active { background: var(--app-action-bg, #007aff); color: #fff; }
+.lifting-selector ion-select { --background: var(--athlete-bg, #f2f2f7); --color: var(--athlete-text, #1c1c1e); --border-color: var(--athlete-border, #e5e5ea); }

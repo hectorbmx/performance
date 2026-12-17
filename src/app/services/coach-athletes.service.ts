@@ -98,7 +98,9 @@ export interface CoachAthleteTrainingRecordsDTO {
         percentage: number | null;
         reps: number;
         sets: number;
+        rest_seconds: number | null;
         set_statuses: Array<{
+          actual_rest_seconds: number | null;
           set_number: number;
           status: string | null;
           actual_reps: number | null;
@@ -148,14 +150,16 @@ export class CoachAthletesService {
     return res.message;
   }
 
-  async trainingsWithSummary(id: number): Promise<{
+  async trainingsWithSummary(id: number, page = 1, perPage = 25): Promise<{
+    nextPage: number | null;
     items: CoachAthleteTrainingDTO[];
     summary: CoachAthleteTrainingSummary | null;
   }> {
-    const res = await this.api.get<any>(`coach/clients/${id}/trainings`);
+    const res = await this.api.get<any>(`coach/clients/${id}/trainings`, { page, per_page: perPage });
     return {
       items: res?.data?.data ?? res?.data ?? [],
       summary: res?.summary ?? null,
+      nextPage: page < Number(res?.data?.last_page) ? page + 1 : null,
     };
   }
 

@@ -1,3 +1,4 @@
+import { AppearanceToggleComponent } from '../components/appearance-toggle.component';
 import { Component, OnDestroy, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router'; // Importar Router
@@ -45,6 +46,7 @@ type CalendarDay = {
   selector: 'app-tab1',
   standalone: true,
   imports: [
+    AppearanceToggleComponent,
     CommonModule,IonText,
     IonContent,IonButton,
     IonHeader,IonButtons,
@@ -59,7 +61,7 @@ type CalendarDay = {
     IonIcon,
   ],
   templateUrl: 'tab1.page.html',
-  styleUrls: ['tab1.page.scss'],
+  styleUrls: ['./tab1.page.scss', './home-performance.scss', './home-theme.scss'],
 })
 export class Tab1Page implements OnDestroy {
   isNotifOpen = false;

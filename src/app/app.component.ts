@@ -1,9 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { AuthService } from './services/auth.service';
 import { WorkoutOfflineService } from './services/workout-offline.service';
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, effect, untracked, inject, signal } from '@angular/core';
+import { SeriesRestService, clockText } from './services/series-rest.service';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AppearanceService } from './services/appearance.service';
 import { ToastController } from '@ionic/angular/standalone';
 import { PushRegistrationService } from './services/push-registration.service';
 import { App, URLOpenListenerEvent } from '@capacitor/app';
@@ -12,11 +15,25 @@ import { Preferences } from '@capacitor/preferences';
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
+  styleUrls: ['./app.component.scss'],
   imports: [CommonModule, IonApp, IonRouterOutlet],
 })
 export class AppComponent implements OnInit, OnDestroy { // Añade implements OnInit por buena práctica
   readonly workoutSync = inject(WorkoutOfflineService);
   readonly auth = inject(AuthService);
+  readonly rest = inject(SeriesRestService);
+  readonly clock = clockText;
+  readonly showRestShortcut = signal(false);
+  openRest() {
+    const timer = this.rest.active();
+    if (!timer) return;
+    this.rest.expanded.set(true);
+    if (timer.execution.startsWith('lifting:')) {
+      void this.router.navigate(['/training-details', timer.execution.slice('lifting:'.length)]);
+      return;
+    }
+    void this.router.navigate(['/workout-recorder'], {queryParams:{execution:timer.execution}});
+  }
   private foregroundHandle?: {remove:()=>Promise<void>};
   private readonly refreshAuth = () => { void this.auth.revalidateSession().catch(()=>undefined); };
   async retrySession():Promise<void>{await this.auth.revalidateSession();}
@@ -32,7 +49,26 @@ export class AppComponent implements OnInit, OnDestroy { // Añade implements On
     private router: Router,
     private toastCtrl: ToastController,
     private pushRegistration: PushRegistrationService,
-  ) {}
+  ) {
+    const appearance = inject(AppearanceService);
+    effect(() => {
+      const status = this.auth.sessionState();
+      if (status === 'anonymous') { untracked(() => this.rest.clear()); return; }
+      if (status !== 'authenticated' && status !== 'offline') return;
+      const context = this.auth.context();
+      untracked(() => {
+        if (context?.user_app_id) this.rest.recoverAccount(context);
+        else this.rest.clear();
+      });
+    });
+    appearance.setRoute(router.url);
+    router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationEnd) {
+        appearance.setRoute(event.urlAfterRedirects);
+        this.showRestShortcut.set(/^\/(tabs|account|training-details|workout-progress|workout-builder|timer|user-profile)(?:[/?#]|$)/.test(event.urlAfterRedirects));
+      }
+    });
+  }
 
   ngOnInit() {
     window.addEventListener('app:membership-expired', this.handleMembershipExpired);

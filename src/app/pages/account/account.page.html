@@ -10,6 +10,23 @@
       <button class="primary" type="submit" [disabled]="busy || profileForm.invalid">{{ busy ? 'Procesando…' : 'Guardar perfil' }}</button>
     </form>
   </section>
+  <section class="account-card">
+    <h2>Apariencia</h2>
+    <label for="appearance">Tema en este dispositivo</label>
+    <select id="appearance" [ngModel]="appearance.preference()" (ngModelChange)="appearance.setPreference($event)">
+      <option value="light">Claro</option>
+      <option value="dark">Oscuro</option>
+      <option value="system">Automático (según el sistema)</option>
+    </select>
+    <small>Se aplica a los perfiles de atleta y coach.</small>
+  </section>
+  <section class="account-card">
+    <h2>Descanso entre series</h2>
+    <label class="check-row"><input type="checkbox" [checked]="rest.enabled()" (change)="rest.configure('enabled', !rest.enabled())">Iniciar al guardar una serie</label>
+    <label class="check-row"><input type="checkbox" [checked]="rest.sound()" (change)="rest.configure('sound', !rest.sound())">Sonido con la app abierta</label>
+    <label class="check-row" *ngIf="rest.native"><input type="checkbox" #alerts [checked]="rest.alerts()" (change)="setAlerts(alerts)">Avisarme con la pantalla bloqueada</label>
+    <small role="status">{{rest.notice()}}</small>
+  </section>
   <section class="account-card account-links">
     <a routerLink="/recover-password">Cambiar mi contraseña</a>
     <a routerLink="/privacy">Privacidad y uso de mis datos</a>

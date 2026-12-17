@@ -1,0 +1,68 @@
+.editor-toolbar {
+  --background: var(--coach-bg, #f6f8fb);
+  --color: var(--coach-text, #192235);
+  ion-button { --color: var(--coach-link, #3054d7); }
+}
+.athlete-editor {
+  padding: 12px 16px 24px;
+  color: var(--coach-text, #192235);
+  h3 { margin: 24px 4px 10px; font-size: 17px; font-weight: 650; }
+  section { background: var(--coach-card, white); border-radius: 20px; box-shadow: 0 3px 14px #14203a08; }
+}
+.editor-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 14px;
+  .avatar-lg { width: 54px; height: 54px; font-size: 21px; }
+  h2 { font-size: 18px; font-weight: 650; margin: 0 0 6px; overflow-wrap: anywhere; }
+  span {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+    color: var(--coach-muted, #586477);
+    &.active { color: var(--coach-success, #116337); }
+    &::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+  }
+  ion-toggle { --track-background-checked: #239657; }
+}
+.editor-fields {
+  padding: 0 14px;
+  > div { display: flex; gap: 12px; align-items: center; padding: 7px 0; }
+  > div + div { border-top: 1px solid var(--coach-border, #e5e8ef); }
+  ion-icon {
+    flex: none;
+    background: var(--coach-blue-soft, #e6edff);
+    color: var(--coach-link, #3054d7);
+    border-radius: 11px;
+    padding: 9px;
+    font-size: 18px;
+  }
+  ion-input {
+    min-width: 0;
+    font-size: 16px;
+    --color: var(--coach-text, #192235);
+    --placeholder-color: var(--coach-muted, #586477);
+    --highlight-color-focused: var(--coach-link, #3054d7);
+    --padding-start: 0;
+    --padding-end: 0;
+    --background: transparent;
+  }
+  ion-input::part(label) { color: var(--coach-muted, #586477); }
+  > div:focus-within ion-icon { color: white; background: var(--app-action-bg, #245eca); }
+}
+.editor-footer {
+  padding: 10px 16px calc(12px + var(--ion-safe-area-bottom, 0px));
+  background: var(--coach-bg, #f6f8fb);
+  ion-button {
+    min-height: 50px;
+    margin: 0;
+    --border-radius: 16px;
+    --background: var(--app-action-bg, #245eca);
+    --color: white;
+    --box-shadow: none;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 16px;
+    font-weight: 600;
+  }
+}

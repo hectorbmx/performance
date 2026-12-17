@@ -1,0 +1,43 @@
+.series-modal-content{max-width:680px;padding:20px 16px calc(24px + var(--ion-safe-area-bottom,0px));color-scheme: inherit;}
+.series-modal-content>h2{font-size:23px;line-height:1.25;font-weight:700;margin:0 0 12px;}
+.modal-targets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px;}
+.modal-targets span{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:12px;background:var(--athlete-blue-soft, #e8f2ff);font-size:12px;color:var(--athlete-link, #005cbe);}
+.modal-targets ion-icon{font-size:16px;color:inherit;}
+.series-modal-content .form-group-title{display:block;font-size:16px;line-height:1.4;font-weight:600;color:var(--app-text);margin:20px 4px 8px;}
+.form-group{background:var(--athlete-card, white);border-radius:16px;overflow:hidden;}
+.series-modal-content .form-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:12px 14px;margin:0;border:0;border-bottom:1px solid var(--athlete-border, #e4e4eb);background:var(--athlete-card, white);font-size:15px;font-weight:400;}
+.form-row:last-child{border-bottom:0;}.form-row>span{flex:1;line-height:1.35;}
+.series-modal-content .form-row select,.series-modal-content .form-row input:not([type=checkbox]){width:52%;max-width:230px;min-width:80px;margin:0;padding:7px 0;border:0;border-radius:6px;background:var(--athlete-card, white);color:var(--athlete-text, #202124);font-size:15px;text-align:right;box-shadow:none;color-scheme: inherit;}
+.series-modal-content .form-row select{color:var(--athlete-link, #005cbe);}
+.series-modal-content .form-row input::placeholder{color:var(--athlete-muted, #92929b);opacity:1;}
+.series-modal-content .toggle-row input{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 46px;width:46px;height:28px;margin:0;padding:0;border:0;border-radius:20px;background:var(--athlete-border, #e5e5ec);cursor:pointer;}
+.toggle-row input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .15s;}
+.series-modal-content .toggle-row input:checked{background:#34c759;}.toggle-row input:checked::after{transform:translateX(18px);}
+.series-modal-content .consult-action{color:var(--athlete-link, #1676ed);text-align:left;width:100%;justify-content:flex-start;cursor:pointer;}
+.consult-action ion-icon{font-size:20px;flex-shrink:0;}.consult-action:disabled{opacity:.5;}
+.form-caption{color:var(--app-muted);font-size:13px;margin:8px 12px 18px;}
+.modal-info{display:flex;align-items:flex-start;gap:10px;background:var(--athlete-blue-soft, #e7f0ff);color:var(--athlete-link, #1557a5);padding:14px;border-radius:16px;font-size:14px;line-height:1.5;margin:12px 0;}
+.modal-info p{margin:0;}.modal-info ion-icon{flex-shrink:0;font-size:20px;margin-top:2px;}
+.series-modal-content .modal-notes{border:0;background:var(--athlete-card, white);border-radius:16px;padding:14px;font-size:15px;min-height:110px;margin:0;resize:vertical;color:var(--athlete-text, #202124);}
+.modal-save{--background:var(--app-action-bg, #087bff);--color:white;--border-radius:16px;--box-shadow:none;text-transform:none;font-size:17px;min-height:50px;margin:24px 0 8px;}
+.modal-cancel{--color:var(--athlete-link, #1676ed);text-transform:none;font-size:16px;margin:0;}
+.load-decisions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.load-decisions button { border: 0; border-radius: 12px; background: var(--athlete-blue-soft, #e8f2ff); color: var(--athlete-link, #0064d2); padding: 12px; min-height: 44px; font-size: 15px; }
+.load-decisions button:disabled { opacity: .45; }
+.set-report { margin: 12px 0; }
+.set-report summary { cursor: pointer; font-size: 0.875rem; }
+
+.series-modal {
+  --background: var(--app-bg);
+  --ion-background-color: var(--app-bg);
+  --ion-text-color: var(--app-text);
+  ion-toolbar, ion-content { --background: var(--app-bg); --color: var(--app-text); }
+  ion-header { box-shadow: none; }
+  ion-toolbar { --border-width: 0; }
+  ion-title { font-weight: 600; }
+  ion-toolbar ion-button { --color: var(--athlete-link, #005cbe); text-transform: none; }
+  .form-group, .modal-notes { border: 1px solid var(--app-border); }
+  .form-caption { line-height: 1.45; }
+  .modal-save { --background: var(--app-action-bg, #0064d2); }
+  .form-row input:not([type=checkbox]), .form-row select { font-size: 16px; }
+}

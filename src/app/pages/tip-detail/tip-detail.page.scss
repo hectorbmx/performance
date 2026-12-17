@@ -1,5 +1,5 @@
 .tip-detail-content {
-  --background: linear-gradient(180deg, #0f1419 0%, #1a1f2e 100%);
+  --background: linear-gradient(180deg, var(--athlete-bg, #0f1419) 0%, var(--athlete-card, #1a1f2e) 100%);
 }
 
 .tip-detail-shell {
@@ -8,7 +8,7 @@
 }
 
 :host {
-  --tip-panel: rgba(255, 255, 255, 0.055);
+  --tip-panel: var(--athlete-card, rgba(255, 255, 255, 0.055));
   --tip-stroke: rgba(255, 255, 255, 0.08);
   --tip-text: #f8fafc;
   --tip-muted: rgba(248, 250, 252, 0.62);

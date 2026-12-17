@@ -1,0 +1,163 @@
+// ============================================
+// Toggle de lifting
+// ============================================
+.lifting-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ios-blue-soft);
+  color: var(--ios-blue);
+  font-size: 14px;
+  font-weight: 600;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--ios-blue);
+  }
+}
+
+// ============================================
+// Lifting builder
+// ============================================
+.lifting-builder {
+  margin-top: 14px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--ios-radius);
+  background: var(--ios-bg);
+}
+
+.lifting-builder-head,
+.lifting-block-head,
+.lifting-rows-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lifting-builder-head {
+  margin-bottom: 10px;
+
+  h4,
+  p {
+    margin: 0;
+  }
+
+  h4 {
+    color: var(--ios-label);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  p {
+    margin-top: 2px;
+    color: var(--ios-tertiary);
+    font-size: 12px;
+  }
+
+}
+
+.lifting-add {
+  margin: 10px 0 0;
+  min-height: 44px;
+  text-transform: none;
+  letter-spacing: normal;
+  --color: var(--ios-blue);
+  --border-color: var(--ios-blue);
+  --border-radius: 12px;
+  &[fill='clear'] { --background: var(--ios-blue-soft); }
+}
+
+.lifting-block {
+  container-type: inline-size;
+  margin-top: 10px;
+  padding: 4px 12px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ios-card);
+
+  ion-button {
+    --color: var(--ios-blue);
+
+    &[color='danger'] {
+      --color: var(--ios-red);
+    }
+  }
+}
+
+.lifting-block-head {
+  margin-bottom: 2px;
+  padding-top: 6px;
+
+  strong {
+    color: var(--ios-label);
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.lifting-rows-head {
+  margin: 8px 0 4px;
+  color: var(--ios-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.lifting-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(72px, 1fr)) minmax(120px, 1.5fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+
+  ion-item {
+    margin-bottom: 0;
+    --padding-start: 8px;
+    --inner-padding-end: 8px;
+    --background: var(--ios-bg);
+    --border-width: 0;
+    --border-radius: 10px;
+  }
+
+  > ion-button {
+    margin: 0;
+  }
+}
+
+.lifting-actions {
+  display: flex;
+  gap: 8px;
+  .lifting-add {
+    flex: 1;
+    min-width: 0;
+    --padding-start: 4px;
+    --padding-end: 4px;
+    font-size: 14px;
+  }
+}
+
+@container (max-width: 510px) {
+  .lifting-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.35fr);
+    gap: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--ios-separator);
+    ion-item {
+      min-width: 0;
+      --padding-start: 6px;
+      --inner-padding-end: 6px;
+      --min-height: 52px;
+    }
+    ion-label { font-size: 10px !important; }
+    ion-input { font-size: 14px; }
+    .lifting-row-notes { grid-column: 1 / -2; }
+    > ion-button { min-height: 44px; justify-self: end; }
+  }
+}
