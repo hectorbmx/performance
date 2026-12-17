@@ -233,7 +233,7 @@
                                          data-copy-date="{{ optional($t->scheduled_at)->toDateString() }}"
                                          style="
                                             background-color: {{ $hasColor ? $t->tag_color : 'transparent' }};
-                                            border-color: {{ $hasColor ? $t->tag_color : '#e5e7eb' }};
+                                            border-color: {{ $hasColor ? $t->tag_color : 'var(--coach-training-border, #e5e7eb)' }};
                                          ">
                                         <div class="flex items-start gap-1">
                                             <a href="{{ route('coach.trainings.edit', $t) }}" class="min-w-0 flex-1">
@@ -338,8 +338,8 @@
                                         <span class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold border"
                                               style="
                                                 background-color: {{ $hasColor ? $t->tag_color : 'transparent' }};
-                                                border-color: {{ $hasColor ? $t->tag_color : '#e5e7eb' }};
-                                                color: {{ $hasColor ? '#ffffff' : '#111827' }};
+                                                border-color: {{ $hasColor ? $t->tag_color : 'var(--coach-training-border, #e5e7eb)' }};
+                                                color: {{ $hasColor ? '#ffffff' : 'var(--coach-training-text, #111827)' }};
                                               ">
                                             {{ $t->title }}
                                         </span>

@@ -52,6 +52,22 @@ class CoachTipsPanelTest extends TestCase
     {
         return array_merge(['title'=>'Consejo del coach','body'=>'Texto <script>alert(1)</script>','type'=>'tip','category'=>'general'], $extra);
     }
+
+    public function test_coach_layout_offers_a_theme_toggle_and_admin_layout_skips_it(): void
+    {
+        $this->get('/coach/tips')
+            ->assertOk()
+            ->assertSee('data-coach-theme="light"', false)
+            ->assertSee('data-coach-theme-toggle hidden', false);
+
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $this->actingAs($admin);
+
+        $layout = view('layouts.app', ['slot' => new \Illuminate\Support\HtmlString('')])->render();
+        $this->assertStringNotContainsString('data-coach-theme=', $layout);
+        $this->assertStringNotContainsString('data-coach-theme-toggle', $layout);
+    }
     private function tip(?User $author = null, array $extra = []): Tip
     {
         return app(TipService::class)->save($author ?? $this->coach, $this->content($extra));

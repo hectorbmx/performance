@@ -18,6 +18,17 @@
                 </div>
             </div>
 
+            @if($coachPanelTheme ?? false)
+                <div class="ms-auto flex shrink-0 items-center">
+                    <button type="button" data-coach-theme-toggle hidden aria-label="Modo oscuro" aria-pressed="false"
+                            class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+                        <i class="fa-solid fa-moon" data-coach-theme-moon aria-hidden="true"></i>
+                        <i class="fa-solid fa-sun" data-coach-theme-sun aria-hidden="true" hidden></i>
+                        <span class="hidden lg:inline">Modo oscuro</span>
+                    </button>
+                </div>
+            @endif
+
             <!-- Settings Dropdown -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
                 <x-dropdown align="right" width="48">

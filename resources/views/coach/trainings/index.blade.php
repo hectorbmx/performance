@@ -149,7 +149,7 @@
                                          data-copy-color="{{ $t->tag_color ?: '#2563eb' }}"
                                          data-copy-visibility="{{ $t->visibility }}"
                                          data-copy-date="{{ optional($t->scheduled_at)->toDateString() }}"
-                                         style="background-color: {{ $hasColor ? $t->tag_color : '#ffffff' }}; border-color: {{ $hasColor ? $t->tag_color : '#dbe3f0' }};">
+                                         style="background-color: {{ $hasColor ? $t->tag_color : 'var(--coach-training-card, #ffffff)' }}; border-color: {{ $hasColor ? $t->tag_color : 'var(--coach-training-border, #dbe3f0)' }};">
                                         <div class="flex items-start gap-2">
                                             <a href="{{ route('coach.trainings.edit', $t) }}" class="min-w-0 flex-1">
                                                 <span class="block truncate {{ $hasColor ? 'text-white' : 'text-gray-950' }}">{{ $t->title }}</span>
@@ -215,7 +215,7 @@
                             <a href="{{ route('coach.trainings.edit', $t) }}" class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-3">
                                     <span class="inline-flex items-center rounded-lg px-3 py-2 text-sm font-bold border"
-                                          style="background-color: {{ $hasColor ? $t->tag_color : '#ffffff' }}; border-color: {{ $hasColor ? $t->tag_color : '#dbe3f0' }}; color: {{ $hasColor ? '#ffffff' : '#111827' }};">
+                                          style="background-color: {{ $hasColor ? $t->tag_color : 'var(--coach-training-card, #ffffff)' }}; border-color: {{ $hasColor ? $t->tag_color : 'var(--coach-training-border, #dbe3f0)' }}; color: {{ $hasColor ? '#ffffff' : 'var(--coach-training-text, #111827)' }};">
                                         {{ $t->title }}
                                     </span>
                                     <span class="rounded-full border px-3 py-1 text-xs font-semibold {{ $t->visibility === 'free' ? 'border-green-200 bg-green-50 text-green-700' : 'border-blue-200 bg-blue-50 text-blue-700' }}">
