@@ -6,6 +6,48 @@
     <title>Login - Athlete Core Coach</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        .coach-login-slides {
+            display: grid;
+            align-items: center;
+        }
+
+        .coach-login-slide {
+            grid-area: 1 / 1;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(12px);
+            transition: opacity 420ms ease, transform 420ms ease,
+                visibility 0s linear 420ms;
+        }
+
+        .coach-login-slide[data-active] {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            transition-delay: 0s;
+        }
+
+        .coach-login-dot span {
+            display: block;
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.68);
+            transition: width 260ms ease, background-color 260ms ease;
+        }
+
+        .coach-login-dot[aria-pressed="true"] span {
+            width: 1.5rem;
+            background: #bfdbfe;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .coach-login-slide, .coach-login-dot span {
+                transform: none;
+                transition: none;
+            }
+        }
+
         /* Keep the complete login flow visible on short laptop screens. */
         @media (max-height: 850px) and (min-width: 1024px) {
             .login-panel {
@@ -65,24 +107,12 @@
         <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden">
             <!-- Background Image with Overlay -->
             <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1920&q=80" 
-                 alt="Gym Background" 
+                 alt=""
                  class="w-full h-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-r from-gray-900/60 via-gray-900/40 to-gray-900/80"></div>
             
-            <!-- Optional: Logo or Text Overlay on Image -->
             <div class="absolute inset-0 flex items-center justify-center">
-                <div class="text-center text-white p-8">
-                    {{-- <div class="w-20 h-20 mx-auto mb-6 bg-blue-500/30 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-blue-500/50">
-                        <svg class="w-10 h-10 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                        </svg>
-                    </div> --}}
-                    <h2 class="text-5xl font-bold mb-4 tracking-tight">Transform Your</h2>
-                    <h2 class="text-5xl font-bold mb-6 tracking-tight">Performance</h2>
-                    <p class="text-xl text-gray-300 max-w-md mx-auto">
-                        Access your personalized training dashboard and track your athletic progress
-                    </p>
-                </div>
+                @include('auth.partials.coach-login-carousel')
             </div>
         </div>
 
@@ -129,7 +159,7 @@
                         <!-- Email Address -->
                         <div class="login-field mb-6">
                             <label for="email" class="block text-white text-sm font-medium mb-2">
-                                Correo electronico
+                                Correo electrónico
                             </label>
                             <input 
                                 id="email" 
@@ -150,7 +180,7 @@
                         <!-- Password -->
                         <div class="login-field mb-6">
                             <label for="password" class="block text-white text-sm font-medium mb-2">
-                                Contrasena
+                                Contraseña
                             </label>
                             <div class="relative">
                                 <input 
@@ -187,12 +217,12 @@
                                     name="remember"
                                     class="w-4 h-4 rounded border-gray-600 bg-gray-900/50 text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-0 cursor-pointer"
                                 />
-                                <span class="ml-2 text-sm text-gray-400">Mantener sesion iniciada</span>
+                                <span class="ml-2 text-sm text-gray-400">Mantener sesión iniciada</span>
                             </label>
 
                             @if (Route::has('password.request'))
                                 <a href="{{ route('password.request') }}" class="text-sm text-gray-400 hover:text-blue-400 transition-colors">
-                                    Olvide mi contrasena
+                                    Olvidé mi contraseña
                                 </a>
                             @endif
                         </div>
@@ -202,7 +232,7 @@
                             type="submit"
                             class="login-submit w-full py-4 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold rounded-xl shadow-lg shadow-blue-500/30 transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98]"
                         >
-                            Iniciar sesion
+                            Iniciar sesión
                         </button>
                     </form>
                 </div>
@@ -210,9 +240,9 @@
                 <!-- Footer Link -->
                 <div class="login-footer mt-8 text-center">
                     <p class="text-gray-500 text-sm">
-                        New to the platform? 
+                        ¿Eres nuevo en la plataforma?
                         <a href="{{ route('register') }}" class="text-blue-400 hover:text-blue-300 transition-colors font-medium">
-                            Registrate y Prueba
+                            Regístrate y prueba
                         </a>
                     </p>
                 </div>
