@@ -13,7 +13,9 @@ class WorkoutPrescription
             'rest_seconds' => $parameters['rest_seconds'] ?? $rules['rest_seconds']];
         $response = ['rule_version' => $rules['version'], 'exercise_id' => $exercise->id, 'prescribed' => $plan,
             'suggested_load' => null, 'adjustment' => 'none', 'basis' => null, 'reason' => 'Sin información suficiente para sugerir carga.', 'editable' => true];
-        if (($parameters['pain_reported'] ?? false) || ($parameters['technique_issue'] ?? false)) {
+        $lastReportableSet = $exercise->load_mode === 'total_barbell' ? ($maxes->history($client, $exercise, true)[0] ?? null) : null;
+        if (($parameters['pain_reported'] ?? false) || ($parameters['technique_issue'] ?? false)
+            || ($lastReportableSet->pain_reported ?? false) || ($lastReportableSet->technique_issue ?? false)) {
             $response['reason'] = 'No aumentes la carga ante dolor o dificultad técnica. No se genera una sugerencia automática; puedes buscar orientación profesional.'; return $response;
         }
         if ($exercise->load_mode !== 'total_barbell' || $exercise->review_status !== 'reviewed') {

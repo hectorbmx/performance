@@ -129,6 +129,41 @@ class CoachTrainingApiTest extends TestCase
         ]);
     }
 
+    public function test_coach_can_edit_sections_and_delete_training_from_athlete_detail(): void
+    {
+        $coach = $this->createCoach();
+        Sanctum::actingAs($coach);
+        $client = \App\Models\Client::create([
+            'coach_id' => $coach->id, 'first_name' => 'Atleta', 'last_name' => 'Prueba',
+            'email' => 'editor@example.test',
+        ]);
+        $base = '/api/v1/coach/trainings';
+        $training = $this->postJson($base, [
+            'title' => 'Fuerza', 'level' => 'beginner', 'visibility' => 'free',
+            'scheduled_at' => '2026-10-16', 'sections' => [['name' => 'WARM UP']],
+        ])->assertCreated()->json('data');
+        $assignment = \App\Models\TrainingAssignment::create([
+            'training_session_id' => $training['id'], 'client_id' => $client->id,
+            'scheduled_for' => '2026-10-17', 'status' => 'completed',
+        ]);
+        $url = $base.'/'.$training['id'];
+        $id = $training['sections'][0]['id'];
+        $updated = $this->patchJson($url, ['sections' => [
+            ['id' => $id, 'name' => 'Movilidad'], ['name' => 'Fuerza'],
+        ]])->assertOk()->assertJsonPath('data.sections.0.id', $id)
+            ->assertJsonPath('data.sections.0.name', 'Movilidad')->json('data');
+        $this->patchJson($url, ['sections' => [
+            ['id' => $updated['sections'][1]['id'], 'name' => 'Fuerza'],
+        ]])->assertOk()->assertJsonCount(1, 'data.sections')->assertJsonPath('data.sections.0.name', 'Fuerza');
+        $this->patchJson($url, ['sections' => []])->assertUnprocessable();
+        $this->assertDatabaseHas('training_assignments', [
+            'id' => $assignment->id, 'client_id' => $client->id, 'status' => 'completed',
+            'scheduled_for' => '2026-10-17',
+        ]);
+        $this->deleteJson($url)->assertOk();
+        $this->assertSoftDeleted('training_sessions', ['id' => $training['id']]);
+    }
+
     private function createCoach(): User
     {
         Role::findOrCreate('coach');

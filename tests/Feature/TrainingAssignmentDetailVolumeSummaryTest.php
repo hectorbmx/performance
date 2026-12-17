@@ -50,6 +50,8 @@ class TrainingAssignmentDetailVolumeSummaryTest extends TestCase
             '2026_01_18_050612_add_tag_color_to_training_sessions_table.php',
             '2026_01_18_062704_add_cover_image_to_training_sessions_table.php',
             '2026_01_19_011136_create_training_type_catalogs_table.php',
+            '2026_01_20_003150_create_training_metrics_table.php',
+            '2026_01_20_003428_create_client_metric_records_table.php',
             '2026_01_21_023624_add_video_url_to_training_sections_table.php',
             '2026_02_07_210122_create_training_section_completions_table.php',
             '2026_02_13_232656_create_library_videos_table.php',
@@ -58,6 +60,7 @@ class TrainingAssignmentDetailVolumeSummaryTest extends TestCase
             '2026_07_28_120100_create_training_section_exercise_blocks_table.php',
             '2026_07_28_120200_create_training_section_lifting_rows_table.php',
             '2026_07_28_120300_create_training_lifting_set_logs_table.php',
+            '2026_12_16_000002_add_rest_to_training_lifting_set_logs.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -131,7 +134,15 @@ class TrainingAssignmentDetailVolumeSummaryTest extends TestCase
 
         Sanctum::actingAs($athlete);
 
+        $url = '/api/v1/app/training-assignments/'.$assignment->id.'/lifting-rest';
+        $payload = ['lifting_row_id' => $percentageRow->id, 'set_number' => 2, 'actual_rest_seconds' => 93];
+        $this->postJson($url, $payload)->assertOk()->assertJsonPath('actual_rest_seconds', 93);
+        $this->postJson($url, ['actual_rest_seconds' => 105] + $payload)->assertOk()->assertJsonPath('actual_rest_seconds', 93);
+        $this->postJson($url, ['set_number' => 3] + $payload)->assertNotFound();
+        $this->postJson($url, ['actual_rest_seconds' => -1] + $payload)->assertUnprocessable();
+
         $this->getJson('/api/v1/app/training-assignments/'.$assignment->id)
+            ->assertJsonFragment(['actual_rest_seconds' => 93])
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('data.lifting_volume_summary.sets_prescribed', 5)

@@ -32,7 +32,22 @@ class WorkoutExecutionCompletion
                 return ['ok' => false, 'code' => 'execution_conflict', 'message' => 'La sesión cambió. Revisa sus registros antes de finalizar.',
                     'data' => ['revision' => $execution->revision, 'status' => $execution->status], '_status' => 409];
             }
-            // Completion is voluntary: untouched or skipped series never become completed.
+            $recorded = DB::table('workout_execution_sets')->where('workout_execution_id', $execution->id)
+                ->whereIn('status', ['completed', 'failed'])->pluck('set_uuid')->flip();
+            $missing = [];
+            foreach ($execution->current_prescription->content['sections'] as $section) {
+                foreach ($section['exercises'] as $exercise) {
+                    $sets = array_column($exercise['sets'], 'uuid');
+                    if ($sets && !array_intersect_key($recorded->all(), array_flip($sets))) {
+                        $missing[] = $exercise['name'];
+                    }
+                }
+            }
+            if ($missing) {
+                return ['ok' => false, 'code' => 'missing_exercise_records',
+                    'message' => 'Registra al menos una serie realizada de cada ejercicio antes de finalizar.',
+                    'data' => ['missing_exercises' => $missing], '_status' => 422];
+            }
             $execution->update(['status' => 'completed', 'completed_at' => now(), 'revision' => $execution->revision + 1]);
             $response = ['ok' => true, 'data' => [
                 'operation_id' => $operationId, 'execution_uuid' => $execution->uuid,

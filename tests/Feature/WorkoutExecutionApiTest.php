@@ -53,6 +53,7 @@ class WorkoutExecutionApiTest extends TestCase
             '2026_07_28_120200_create_training_section_lifting_rows_table.php',
             self::MIGRATION,
             '2026_11_13_000002_create_workout_execution_set_records.php',
+            '2026_12_16_000001_add_rest_to_workout_execution_sets.php',
             '2026_11_15_000001_create_workout_prescription_revisions.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
@@ -271,6 +272,17 @@ class WorkoutExecutionApiTest extends TestCase
         return self::URL.'/'.$execution['uuid'].'/sets/'.$execution['prescription']['content']['sections'][0]['exercises'][0]['sets'][$index]['uuid'];
     }
 
+    public function test_rest_is_optional_and_synced_with_the_set(): void
+    {
+        $execution = $this->start();
+        $url = $this->setUrl($execution);
+        $this->putJson($url, $this->setBody(['actual_rest_seconds' => -1]))->assertStatus(422);
+        $this->putJson($url, $this->setBody())->assertOk();
+        $this->putJson($url, $this->setBody(['expected_revision' => 1, 'actual_rest_seconds' => 135]))
+            ->assertOk()->assertJsonPath('data.set.actual_rest_seconds', 135);
+        $this->getJson(self::URL.'/'.$execution['uuid'])->assertOk()->assertJsonPath('data.sets.0.actual_rest_seconds', 135);
+    }
+
     public function test_records_explicit_values_and_reads_them_without_changing_prescription(): void
     {
         $execution = $this->start();
@@ -465,15 +477,30 @@ class WorkoutExecutionApiTest extends TestCase
 
     public function test_voluntary_completion_keeps_missing_series_missing_and_is_idempotent(): void
     {
+        $block = TrainingSectionExerciseBlock::create([
+            'training_section_id' => TrainingSection::firstOrFail()->id, 'exercise_name' => 'Press', 'order' => 2,
+        ]);
+        TrainingSectionLiftingRow::create([
+            'exercise_block_id' => $block->id, 'sets' => 2, 'reps' => 10, 'order' => 1,
+        ]);
         $execution = $this->start();
         $url = self::URL.'/'.$execution['uuid'].'/complete';
-        $body = ['operation_id' => (string) Str::uuid(), 'expected_execution_revision' => 1];
+        $this->putJson($this->setUrl($execution), $this->setBody())->assertOk();
+        $pressSet = $execution['prescription']['content']['sections'][0]['exercises'][1]['sets'][0]['uuid'];
+        $pressUrl = self::URL.'/'.$execution['uuid'].'/sets/'.$pressSet;
+        $this->putJson($pressUrl, $this->setBody([
+            'status' => 'skipped', 'actual_reps' => null, 'actual_load' => null, 'load_unit' => null, 'actual_rir' => null,
+        ]))->assertOk();
+        $body = ['operation_id' => (string) Str::uuid(), 'expected_execution_revision' => 3];
+        $this->postJson($url, $body)->assertUnprocessable()->assertJsonPath('data.missing_exercises', ['Press']);
+        $this->putJson($pressUrl, $this->setBody(['expected_revision' => 1, 'status' => 'failed']))->assertOk();
+        $body['expected_execution_revision'] = 4;
         $first = $this->postJson($url, $body)->assertOk()->assertJsonPath('data.status', 'completed')
-            ->assertJsonPath('data.execution_revision', 2)->json();
+            ->assertJsonPath('data.execution_revision', 5)->json();
         $this->postJson($url, $body)->assertOk()->assertExactJson($first);
-        $this->assertSame(0, DB::table('workout_execution_sets')->count());
-        $this->assertSame(1, DB::table('workout_sync_operations')->count());
-        $this->getJson(self::URL.'/'.$execution['uuid'])->assertOk()->assertJsonPath('data.status', 'completed')->assertJsonCount(0, 'data.sets');
+        $this->assertSame(2, DB::table('workout_execution_sets')->count());
+        $this->assertSame(4, DB::table('workout_sync_operations')->count());
+        $this->getJson(self::URL.'/'.$execution['uuid'])->assertOk()->assertJsonPath('data.status', 'completed')->assertJsonCount(2, 'data.sets');
         $this->putJson($this->setUrl($execution), $this->setBody())->assertUnprocessable();
     }
 
@@ -492,21 +519,24 @@ class WorkoutExecutionApiTest extends TestCase
     public function test_completion_operational_failure_rolls_back_and_can_retry(): void
     {
         $execution = $this->start();
+        $this->putJson($this->setUrl($execution), $this->setBody())->assertOk();
         DB::unprepared("CREATE TRIGGER fail_close BEFORE INSERT ON workout_sync_operations BEGIN SELECT RAISE(ABORT, 'close failed'); END");
         $url = self::URL.'/'.$execution['uuid'].'/complete';
-        $body = ['operation_id' => (string) Str::uuid(), 'expected_execution_revision' => 1];
+        $body = ['operation_id' => (string) Str::uuid(), 'expected_execution_revision' => 2];
         $this->postJson($url, $body)->assertStatus(500);
         $this->assertSame('in_progress', WorkoutExecution::first()->status);
-        $this->assertSame(1, WorkoutExecution::first()->revision);
+        $this->assertSame(2, WorkoutExecution::first()->revision);
         DB::unprepared('DROP TRIGGER fail_close');
         $this->postJson($url, $body)->assertOk();
     }
 
     public function test_completion_uses_existing_authorization_and_survives_commercial_expiry(): void
     {
-        $execution = $this->start(); $this->membership(false); config(['workouts.executions_enabled' => false]);
+        $execution = $this->start();
+        $this->putJson($this->setUrl($execution), $this->setBody())->assertOk();
+        $this->membership(false); config(['workouts.executions_enabled' => false]);
         $url = self::URL.'/'.$execution['uuid'].'/complete';
-        $body = ['operation_id' => (string) Str::uuid(), 'expected_execution_revision' => 1];
+        $body = ['operation_id' => (string) Str::uuid(), 'expected_execution_revision' => 2];
         $this->postJson($url, $body)->assertOk();
         $this->athlete->client->update(['coach_id' => User::factory()->create()->id]);
         $this->postJson($url, $body)->assertNotFound();

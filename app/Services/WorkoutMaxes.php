@@ -26,10 +26,10 @@ class WorkoutMaxes
         return app(WorkoutOwnership::class)->data(WorkoutMaxRecord::query(),$client)->where('workout_exercise_id', $exercise->id)
             ->orderByDesc('measured_at')->orderByDesc('id');
     }
-    public function history(Client|UserApp $client, WorkoutExercise $exercise): array {
+    public function history(Client|UserApp $client, WorkoutExercise $exercise, bool $includeReports = false): array {
         $rows = app(WorkoutOwnership::class)->data(DB::table('workout_execution_sets as sets')->join('workout_executions as executions', 'executions.id', '=', 'sets.workout_execution_id'),$client,'executions.')
             ->when($client instanceof Client,fn($q)=>$q->where('executions.data_scope',WorkoutOwnership::ASSIGNED))
-            ->where('sets.type', 'work')
+            ->when(!$includeReports, fn ($query) => $query->where('sets.type', 'work'))
             ->where('sets.performed_at', '>=', now()->subDays(config('workout_prescription.max_history_age_days')))
             ->where('sets.performed_at', '<=', now())->orderByDesc('sets.performed_at')->orderByDesc('sets.id')
             ->limit(200)->get(['sets.*', 'executions.uuid as execution_uuid']);
@@ -41,7 +41,8 @@ class WorkoutMaxes
                 if ((int) ($item['workout_exercise_id'] ?? 0) !== (int) $exercise->id) continue;
                 foreach ($item['sets'] as $set) if ($set['uuid'] === $row->set_uuid) $matches = true;
             }
-            if ($matches && $row->load_mode === 'total_barbell') $result[] = $row;
+            if ($matches && (($row->type === 'work' && $row->load_mode === 'total_barbell')
+                || ($includeReports && (($row->pain_reported ?? false) || ($row->technique_issue ?? false))))) $result[] = $row;
         }
         return $result;
     }

@@ -253,6 +253,7 @@ class ClientController extends Controller
                                     'percentage' => $row->percentage !== null ? (float) $row->percentage : null,
                                     'reps' => $row->reps,
                                     'sets' => $row->sets,
+                                    'rest_seconds' => $row->rest_seconds,
                                     'set_statuses' => collect(range(1, max(1, (int) $row->sets)))->map(function ($setNumber) use ($rowLogs) {
                                         $log = $rowLogs->get($setNumber);
 
@@ -260,6 +261,7 @@ class ClientController extends Controller
                                             'set_number' => $setNumber,
                                             'status' => $log?->status,
                                             'actual_reps' => $log?->actual_reps,
+                                            'actual_rest_seconds' => $log?->actual_rest_seconds,
                                             'failure_reason' => $log?->failure_reason,
                                             'notes' => $log?->notes,
                                         ];

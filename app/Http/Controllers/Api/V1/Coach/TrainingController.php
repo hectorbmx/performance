@@ -166,7 +166,7 @@ class TrainingController extends Controller
 
             if (array_key_exists('assigned_client_ids', $data)) {
                 $this->syncAssignments($training, $data['assigned_client_ids'] ?? [], $data['assigned_group_ids'] ?? []);
-            } elseif (($data['visibility'] ?? $training->visibility) === 'free') {
+            } elseif (($data['visibility'] ?? null) === 'free') {
                 $this->syncAssignments($training, [], []);
             }
         });

@@ -121,6 +121,9 @@ class WorkoutExecutionController extends Controller
             'actual_load' => ['present', 'nullable', 'numeric', 'min:0', 'max:10000', 'regex:/^\d{1,5}(?:\.\d{1,2})?$/'],
             'load_unit' => ['present', 'nullable', 'in:kg,lb'],
             'actual_rir' => ['present', 'nullable', 'numeric', 'min:0', 'max:10', 'regex:/^\d{1,2}(?:\.\d)?$/'],
+            'pain_reported' => ['sometimes', 'boolean'],
+            'actual_rest_seconds' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:172800'],
+            'technique_issue' => ['sometimes', 'boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'performed_at' => ['required', 'date', 'regex:/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/'],
         ]);
@@ -143,7 +146,7 @@ class WorkoutExecutionController extends Controller
                 $validator->errors()->add('load_unit', 'No indiques unidad sin carga registrada.');
             }
             if ($status === 'skipped') {
-                foreach (['actual_reps', 'actual_load', 'actual_rir', 'load_unit'] as $field) {
+                foreach (['actual_reps', 'actual_load', 'actual_rir', 'load_unit', 'actual_rest_seconds'] as $field) {
                     if ($request->input($field) !== null) $validator->errors()->add($field, 'Una serie omitida no registra valores realizados.');
                 }
             }

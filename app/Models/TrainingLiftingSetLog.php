@@ -25,6 +25,7 @@ class TrainingLiftingSetLog extends Model
     protected $casts = [
         'set_number' => 'integer',
         'actual_reps' => 'integer',
+        'actual_rest_seconds' => 'integer',
         'logged_at' => 'datetime',
     ];
 

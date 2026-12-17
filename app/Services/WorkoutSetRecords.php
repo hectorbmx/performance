@@ -24,6 +24,14 @@ class WorkoutSetRecords
             'performed_at' => Carbon::parse($data['performed_at'])->utc()->format('Y-m-d H:i:s'),
         ];
         $values['load_kg'] = $values['actual_load'] === null ? null : $this->kilograms($values['actual_load'], $values['load_unit']);
+        if (array_key_exists('actual_rest_seconds', $data)) {
+            $values['actual_rest_seconds'] = $data['actual_rest_seconds'] === null ? null : (int) $data['actual_rest_seconds'];
+        }
+        foreach (['pain_reported', 'technique_issue'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $values[$field] = (bool) $data[$field];
+            }
+        }
         $hash = hash('sha256', json_encode([
             'execution' => strtolower($executionUuid), 'set' => $setUuid,
             'expected_revision' => (int) $data['expected_revision'], 'values' => $values,
@@ -121,6 +129,9 @@ class WorkoutSetRecords
             'load_kg' => $row->load_kg === null ? null : $this->decimal($row->load_kg, 6),
             'actual_rir' => $row->actual_rir === null ? null : $this->decimal($row->actual_rir, 1),
             'notes' => $row->notes, 'revision' => (int) $row->revision,
+            'pain_reported' => (bool) ($row->pain_reported ?? false),
+            'actual_rest_seconds' => isset($row->actual_rest_seconds) ? (int) $row->actual_rest_seconds : null,
+            'technique_issue' => (bool) ($row->technique_issue ?? false),
             'performed_at' => Carbon::parse($row->performed_at, 'UTC')->toIso8601String(),
             'received_at' => Carbon::parse($row->received_at, 'UTC')->toIso8601String(),
         ];

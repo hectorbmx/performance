@@ -178,6 +178,7 @@ class TrainingAssignmentsController extends Controller
                                 'failure_reason' => $log?->failure_reason,
                                 'notes' => $log?->notes,
                                 'logged_at' => $log?->logged_at?->toIso8601String(),
+                                'actual_rest_seconds' => $log?->actual_rest_seconds,
                             ];
                         })->values(),
                     ];
@@ -255,6 +256,27 @@ class TrainingAssignmentsController extends Controller
                 'completed_at' => $assignment->completed_at?->toIso8601String(),
             ],
         ]);
+    }
+
+    public function saveLiftingRest(Request $request, TrainingAssignment $assignment)
+    {
+        $clientId = $request->user()->client_id;
+        abort_unless($clientId && (int) $assignment->client_id === (int) $clientId, 403);
+        abort_if(in_array($assignment->status, ['cancelled', 'skipped'], true), 422);
+        $data = $request->validate([
+            'lifting_row_id' => ['required', 'integer', 'min:1'],
+            'set_number' => ['required', 'integer', 'min:1'],
+            'actual_rest_seconds' => ['required', 'integer', 'between:0,172800'],
+        ]);
+
+        // Retrying a lost response must not change the result or its timestamp.
+        $query = $assignment->liftingSetLogs()
+            ->where('lifting_row_id', $data['lifting_row_id'])
+            ->where('set_number', $data['set_number'])
+            ->whereIn('status', ['completed', 'failed']);
+        (clone $query)->whereNull('actual_rest_seconds')
+            ->update(['actual_rest_seconds' => $data['actual_rest_seconds']]);
+        return response()->json(['ok' => true, 'actual_rest_seconds' => $query->firstOrFail()->actual_rest_seconds]);
     }
 
     public function saveLiftingSet(Request $request, TrainingAssignment $assignment)

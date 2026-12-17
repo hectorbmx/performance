@@ -123,6 +123,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/app/training-assignments/{assignment}/start',[TrainingAssignmentsController::class, 'start']);
             Route::post('/app/training-assignments/{assignment}/complete',[TrainingAssignmentsController::class, 'complete']);
             Route::post('/app/training-assignments/{assignment}/lifting-sets',[TrainingAssignmentsController::class, 'saveLiftingSet']);
+            Route::post('/app/training-assignments/{assignment}/lifting-rest',[TrainingAssignmentsController::class, 'saveLiftingRest']);
             Route::post('/app/training-assignments/{assignment}/sections/{section}/complete', [TrainingAssignmentsController::class, 'completeSection']);
 
             Route::post('/app/training-sections/{section}/results',[TrainingSectionResultsController::class, 'store']);

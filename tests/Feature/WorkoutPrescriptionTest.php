@@ -138,6 +138,19 @@ class WorkoutPrescriptionTest extends TestCase
         $this->record(1,['actual_reps'=>12,'actual_rir'=>'3'])->assertOk();
         $this->prescription()->assertOk()->assertJsonPath('data.adjustment','increase')->assertJsonPath('data.suggested_load.value','77.50');
     }
+    public function test_saved_set_report_suppresses_the_next_load_suggestion(): void
+    {
+        (require database_path('migrations/2026_11_30_000002_add_reports_to_workout_execution_sets.php'))->up();
+        $this->tested()->assertCreated();
+        $this->record(0, ['type' => 'warmup', 'pain_reported' => true, 'technique_issue' => true])
+            ->assertOk()->assertJsonPath('data.set.pain_reported', true)->assertJsonPath('data.set.technique_issue', true);
+        $this->prescription()->assertOk()->assertJsonPath('data.suggested_load', null)
+            ->assertJsonPath('data.adjustment', 'none');
+
+        $this->record(1, ['performed_at' => '2026-11-14T09:30:00Z'])->assertOk();
+        $this->prescription()->assertOk()->assertJsonPath('data.adjustment', 'maintain');
+    }
+
     public function test_reported_pain_or_technique_issue_suppresses_suggestions(): void {
         $this->tested()->assertCreated();
         $this->prescription(['pain_reported'=>true])->assertOk()->assertJsonPath('data.suggested_load',null)->assertJsonPath('data.adjustment','none');
