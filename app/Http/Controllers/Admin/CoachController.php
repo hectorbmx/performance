@@ -156,4 +156,34 @@ class CoachController extends Controller
 
         return back()->with('success', 'Estatus actualizado.');
     }
+
+    public function accountAction(Request $request, User $coach, \App\Services\CoachAccountManagement $accounts)
+    {
+        abort_unless($coach->hasRole('coach') && !$coach->hasRole('admin'), 404);
+        $mode = $request->validate(['mode' => 'required|in:delete,convert'])['mode'];
+        $summary = $accounts->summary($coach);
+
+        return view('admin.coaches.account-action', compact('coach', 'mode', 'summary'));
+    }
+
+    public function destroy(Request $request, User $coach, \App\Services\CoachAccountManagement $accounts)
+    {
+        $this->confirmAccount($request, $coach);
+        $accounts->manage($coach, false);
+
+        return redirect()->route('admin.coaches.index')->with('success', 'Coach eliminado correctamente.');
+    }
+
+    public function convert(Request $request, User $coach, \App\Services\CoachAccountManagement $accounts)
+    {
+        $this->confirmAccount($request, $coach);
+        $accounts->manage($coach, true);
+
+        return redirect()->route('admin.accounts.index', ['type' => 'athlete'])->with('success', 'Cuenta convertida a atleta general.');
+    }
+
+    private function confirmAccount(Request $request, User $coach): void
+    {
+        $request->validate(['confirm_email' => ['required', 'string', Rule::in([$coach->email])]]);
+    }
 }

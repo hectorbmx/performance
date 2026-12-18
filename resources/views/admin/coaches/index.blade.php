@@ -86,6 +86,8 @@
                                            class="inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700">
                                             Editar coach
                                         </a>
+                                        <a href="{{ route('admin.coaches.account-action', ['coach' => $coach, 'mode' => 'convert']) }}" class="text-sm font-semibold text-indigo-700 hover:underline">Convertir a atleta</a>
+                                        <a href="{{ route('admin.coaches.account-action', ['coach' => $coach, 'mode' => 'delete']) }}" class="text-sm font-semibold text-red-700 hover:underline">Eliminar coach</a>
 
                                         @if($sub && !$access['can_access'])
                                             <a href="{{ route('admin.payments.create', ['subscription_id' => $sub->id]) }}"

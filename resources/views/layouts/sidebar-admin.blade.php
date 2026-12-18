@@ -104,6 +104,12 @@
             </a>
 
 
+        <a href="{{ route('admin.accounts.index') }}" title="Registro de cuentas"
+           class="flex items-center gap-3 px-4 py-3 {{ $linkClass($is('admin.accounts.*')) }}">
+            <i class="fas fa-users w-5 text-center" aria-hidden="true"></i>
+            <span x-show="open">Registro de cuentas</span>
+        </a>
+
         <a href="{{ route('admin.workout-catalog.index') }}"
            title="Catálogo de ejercicios"
            aria-label="Catálogo de ejercicios"
