@@ -102,6 +102,9 @@ Route::middleware(['auth', 'admin'])
             ->whereNumber('tip')->whereIn('action', ['publish', 'approve', 'reject', 'archive', 'restore'])->name('tips.transition');
         Route::post('coaches/{coach}/toggle-status', [CoachController::class, 'toggleStatus'])->name('coaches.toggleStatus');
         Route::get('accounts', [\App\Http\Controllers\Admin\AccountRegistryController::class, 'index'])->name('accounts.index');
+        Route::get('accounts/athletes/{athlete}/edit', [\App\Http\Controllers\Admin\AccountRegistryController::class, 'edit'])->name('accounts.athletes.edit');
+        Route::patch('accounts/athletes/{athlete}', [\App\Http\Controllers\Admin\AccountRegistryController::class, 'update'])->name('accounts.athletes.update');
+        Route::delete('accounts/athletes/{athlete}', [\App\Http\Controllers\Admin\AccountRegistryController::class, 'destroy'])->name('accounts.athletes.destroy');
         Route::get('coaches/{coach}/account-action', [CoachController::class, 'accountAction'])->name('coaches.account-action');
         Route::post('coaches/{coach}/convert', [CoachController::class, 'convert'])->name('coaches.convert');
         Route::resource('coaches', CoachController::class);

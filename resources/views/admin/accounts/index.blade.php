@@ -24,7 +24,7 @@
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-slate-600"><tr>
                     <th class="p-4">Nombre y correo</th><th class="p-4">Tipo</th><th class="p-4">Registro</th><th class="p-4">Estatus</th>
-                    @if ($coaches)<th class="p-4 text-right">Acciones</th>@endif
+                    <th class="p-4 text-right">Acciones</th>
                 </tr></thead>
                 <tbody class="divide-y divide-slate-200">
                     @if ($coaches)
@@ -57,9 +57,13 @@
                                 </td>
                                 <td class="p-4">{{ $athlete->created_at?->format('d/m/Y') }}<p class="text-slate-600">{{ $athlete->self_registered_at ? 'Registro propio' : 'Alta por coach' }}</p></td>
                                 <td class="p-4">{{ $athlete->is_active ? ($athlete->self_registered_at && !$athlete->email_verified_at ? 'Pendiente de verificación' : 'Activo') : 'Inactivo' }}</td>
+                                <td class="p-4 text-right">
+                                    <a class="block font-medium text-indigo-700 hover:underline" href="{{ route('admin.accounts.athletes.edit', $athlete) }}">Gestionar cuenta</a>
+                                    <a class="block text-red-700 hover:underline" href="{{ route('admin.accounts.athletes.edit', $athlete) }}#delete-account">Eliminar</a>
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="p-5 text-slate-600">No hay atletas para mostrar.</td></tr>
+                            <tr><td colspan="5" class="p-5 text-slate-600">No hay atletas para mostrar.</td></tr>
                         @endforelse
                     @endif
                 </tbody>

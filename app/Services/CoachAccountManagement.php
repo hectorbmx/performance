@@ -21,7 +21,8 @@ class CoachAccountManagement
             'trainings' => DB::table('training_sessions')->where('coach_id', $coachId)->count(),
             'subscriptions' => DB::table('coach_subscriptions')->where('coach_id', $coachId)->count(),
             'payments' => DB::table('payments')->where('coach_id', $coachId)->count(),
-            'existing_athlete' => UserApp::withTrashed()->whereRaw('LOWER(email) = ?', [mb_strtolower($coach->email)])->exists(),
+            'existing_athlete' => UserApp::withTrashed()->whereRaw('LOWER(email) = ?', [mb_strtolower($coach->email)])
+                ->where(fn ($query) => $query->whereNull('promoted_coach_id')->orWhere('promoted_coach_id', '!=', $coachId))->exists(),
         ];
     }
 
@@ -40,16 +41,22 @@ class CoachAccountManagement
                         throw ValidationException::withMessages(['account' => 'La conversión requiere una cuenta sin clientes, entrenamientos, pagos ni otra cuenta de atleta con ese correo.']);
                     }
                     $names = preg_split('/\s+/u', trim($coach->name), 2);
-                    $athlete = UserApp::create([
+                    $athlete = UserApp::withTrashed()->where('promoted_coach_id', $coach->id)->lockForUpdate()->first() ?? new UserApp();
+                    $athlete->fill([
                         'email' => mb_strtolower($coach->email),
                         'password' => $coach->getAuthPassword(),
                         'client_id' => null,
                         'is_active' => true,
-                        'self_registered_at' => $coach->created_at ?? now(),
+                        'self_registered_at' => $athlete->self_registered_at ?? $coach->created_at ?? now(),
                         'email_verified_at' => $coach->email_verified_at,
                         'activated_at' => $coach->email_verified_at,
                     ]);
-                    $athlete->athleteProfile()->create([
+                    $athlete->promoted_coach_id = null;
+                    $athlete->save();
+                    if ($athlete->trashed()) {
+                        $athlete->restore();
+                    }
+                    $athlete->athleteProfile()->firstOrCreate([], [
                         'first_name' => mb_substr($names[0] ?: 'Atleta', 0, 100),
                         'last_name' => isset($names[1]) ? mb_substr($names[1], 0, 100) : null,
                     ]);

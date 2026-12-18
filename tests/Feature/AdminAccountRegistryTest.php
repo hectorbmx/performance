@@ -48,6 +48,9 @@ class AdminAccountRegistryTest extends TestCase
             (require database_path('migrations/'.$migration))->up();
         }
         $this->installPersonalWorkoutSchema();
+        (require database_path('migrations/2026_02_17_052909_add_stripe_customer_id_to_user_apps_table.php'))->up();
+        (require database_path('migrations/2026_05_28_000004_add_stripe_customer_account_to_user_apps.php'))->up();
+        (require database_path('migrations/2026_12_18_000001_add_promoted_coach_id_to_user_apps.php'))->up();
         $this->master = User::factory()->create();
         $this->master->assignRole(Role::findOrCreate('admin', 'web'));
         $this->actingAs($this->master)->withSession(['_token' => 'registry-csrf'])->withHeader('X-CSRF-TOKEN', 'registry-csrf');
@@ -120,6 +123,47 @@ class AdminAccountRegistryTest extends TestCase
         $this->assertNull($athlete->fresh()->client_id);
         $this->assertDatabaseHas('users', ['id' => $other->id]);
         $this->actingAs($other)->deleteJson('/admin/coaches/'.$other->id, ['confirm_email' => $other->email])->assertForbidden();
+    }
+
+    public function test_master_manages_athlete_roles_status_and_removal(): void
+    {
+        $coach = $this->coach('assign@example.test');
+        $athlete = UserApp::create(['email' => 'new@example.test', 'password' => Hash::make('Password123!'), 'is_active' => true]);
+        $athlete->athleteProfile()->create(['first_name' => 'Test']);
+        $athlete->createToken('old');
+        $url = '/admin/accounts/athletes/'.$athlete->id;
+        $this->get($url.'/edit')->assertOk()->assertSee('Atleta con coach');
+        $this->patch($url, ['account_type' => 'linked', 'coach_id' => $coach->id, 'is_active' => 1])->assertRedirect();
+        $this->assertEquals($coach->id, $athlete->fresh()->client->coach_id);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->patch($url, ['account_type' => 'general', 'is_active' => 0])->assertRedirect();
+        $this->assertFalse($athlete->fresh()->is_active);
+        $this->assertNull($athlete->fresh()->client_id);
+        $this->patch($url, ['account_type' => 'coach', 'is_active' => 1])->assertRedirect();
+        $promoted = User::where('email', $athlete->email)->firstOrFail();
+        $this->assertTrue($promoted->hasRole('coach'));
+        $this->assertTrue(Hash::check('Password123!', $promoted->password));
+        $this->assertSoftDeleted('user_apps', ['id' => $athlete->id]);
+        $this->post('/admin/coaches/'.$promoted->id.'/convert', ['confirm_email' => $promoted->email])->assertRedirect();
+        $this->assertNotNull($athlete->fresh());
+        $this->assertNull($athlete->fresh()->promoted_coach_id);
+        $this->deleteJson($url, ['confirm_email' => 'wrong@example.test'])->assertJsonValidationErrors('confirm_email');
+        $this->delete($url, ['confirm_email' => $athlete->email])->assertRedirect();
+        $this->assertDatabaseMissing('user_apps', ['id' => $athlete->id]);
+    }
+
+    public function test_master_archives_linked_athletes_without_deleting_the_coach_client(): void
+    {
+        $coach = $this->coach('linked-coach@example.test');
+        $client = Client::create(['coach_id' => $coach->id, 'first_name' => 'Atleta', 'is_active' => true]);
+        $athlete = UserApp::create(['client_id' => $client->id, 'email' => 'linked@example.test', 'is_active' => true]);
+        $athlete->createToken('old');
+        $url = '/admin/accounts/athletes/'.$athlete->id;
+        $this->delete($url, ['confirm_email' => $athlete->email])->assertRedirect();
+        $this->assertSoftDeleted('user_apps', ['id' => $athlete->id, 'is_active' => false, 'client_id' => null]);
+        $this->assertDatabaseHas('clients', ['id' => $client->id, 'coach_id' => $coach->id, 'deleted_at' => null]);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->get('/admin/accounts?type=athlete')->assertOk()->assertDontSee($athlete->email);
     }
 
     private function coach(string $email): User
