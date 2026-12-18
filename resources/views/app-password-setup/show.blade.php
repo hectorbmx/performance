@@ -77,18 +77,28 @@
             <div class="brand">
                 <img src="{{ asset('images/L3.png') }}" alt="Athlete Core" class="logo">
                 <h1>ATHLETE CORE</h1>
-                <p class="eyebrow">Crear acceso a la app</p>
+                <p class="eyebrow">{{ $token === null ? "Recuperar acceso a la app" : "Crear acceso a la app" }}</p>
             </div>
 
-            <form method="POST" action="{{ route('app.password-setup.store') }}">
+            <form method="POST" action="{{ route($token === null ? 'app.password-recovery.store' : 'app.password-setup.store') }}">
                 @csrf
-                <input type="hidden" name="token" value="{{ $token }}">
+                @if($token !== null)
+                    <input type="hidden" name="token" value="{{ $token }}">
+                @endif
 
                 <div class="field">
                     <label for="email">Correo electronico</label>
-                    <input id="email" type="email" name="email" value="{{ old('email', $email) }}" readonly required autocomplete="username">
+                    <input id="email" type="email" name="email" value="{{ old('email', $email) }}" @readonly($token !== null) required autocomplete="username">
                     @error('email') <p class="error">{{ $message }}</p> @enderror
                 </div>
+
+                @if($token === null)
+                    <div class="field">
+                        <label for="code">Código de seis dígitos</label>
+                        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+                        @error('code') <p class="error">{{ $message }}</p> @enderror
+                    </div>
+                @endif
 
                 <div class="field">
                     <label for="password">Contrasena</label>
@@ -101,9 +111,9 @@
                     <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password">
                 </div>
 
-                <p class="hint">Este enlace crea tu contrasena de acceso. Despues podras iniciar sesion en la app con este correo.</p>
+                <p class="hint">{{ $token === null ? "Escribe el código que recibiste en tu correo y una contraseña de al menos 8 caracteres." : "Este enlace crea tu contraseña de acceso." }} Después podrás iniciar sesión en la app.</p>
 
-                <button type="submit">Crear contrasena</button>
+                <button type="submit">Guardar contraseña</button>
             </form>
         </section>
     </main>

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Api\V1\App\AthleteAccountController;
 use App\Models\UserApp;
+use App\Services\AthleteEmailActions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,23 @@ class AppPasswordSetupController extends Controller
         return view('app-password-setup.show', [
             'token' => $token,
             'email' => $request->query('email', ''),
+        ]);
+    }
+
+    public function showRecovery(): View
+    {
+        return view('app-password-setup.show', ['token' => null, 'email' => '']);
+    }
+
+    public function recover(Request $request, AthleteAccountController $accounts, AthleteEmailActions $actions): View
+    {
+        $accounts->resetPassword($request, $actions);
+
+        $email = mb_strtolower(trim($request->input('email')));
+
+        return view('app-password-setup.success', [
+            'email' => $email,
+            'appOpenUrl' => 'com.app33performance://login?email=' . rawurlencode($email),
         ]);
     }
 

@@ -75,6 +75,10 @@ Route::get('/app/setup-password/{token}', [AppPasswordSetupController::class, 's
     ->name('app.password-setup.show');
 Route::post('/app/setup-password', [AppPasswordSetupController::class, 'store'])
     ->name('app.password-setup.store');
+Route::get('/app/recover-password', [AppPasswordSetupController::class, 'showRecovery'])
+    ->name('app.password-recovery.show');
+Route::post('/app/recover-password', [AppPasswordSetupController::class, 'recover'])
+    ->middleware('throttle:10,1')->name('app.password-recovery.store');
 
 Route::get('/app/stripe/membership-return', StripeMembershipReturnController::class)
     ->name('stripe.membership.return');
@@ -149,6 +153,8 @@ Route::prefix('coach')->name('coach.')->middleware(['auth'])->group(function () 
     // Route::post('clients/{client}/resend-activation-code', [ClientController::class, 'resendActivationCode'])
             // ->name('coach.resendActivationCode');
     Route::post('clients/{client}/resend-activation-code', [CoachClientController::class, 'resendActivationCode'])->name('clients.resendActivationCode');
+    Route::post('clients/{client}/password-recovery', [CoachClientController::class, 'sendPasswordRecovery'])
+        ->middleware(['role:coach', 'throttle:5,1'])->name('clients.password-recovery');
     Route::get('clients/{client}/trainings', [CoachClientTrainingController::class, 'index'])->name('clients.trainings.index');
     
     Route::middleware(['role:coach', 'coach.subscription'])->group(function () {
