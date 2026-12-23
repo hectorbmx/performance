@@ -8,6 +8,7 @@ use App\Models\ClientHealthProfile;
 use App\Models\Group;
 use App\Models\TrainingMetric;
 use App\Models\UserApp;
+use App\Services\AthleteEmailActions;
 use App\Services\ClientLiftingPerformanceService;
 use App\Support\MexicoStates;
 use Illuminate\Http\Request;
@@ -279,6 +280,30 @@ class ClientController extends Controller
         return redirect()
             ->route('coach.clients.index')
             ->with('success', 'Cliente eliminado correctamente.');
+    }
+
+    public function sendPasswordRecovery(Client $client, AthleteEmailActions $actions)
+    {
+        abort_unless($client->coach_id === auth()->id(), 403);
+
+        $athlete = $client->userApp;
+
+        if (!$athlete?->is_active || !filled($athlete->email)) {
+            return back()->with('error', 'El atleta necesita una cuenta activa con correo electrónico.')
+                ->with('active_client_tab', 'datos_generales');
+        }
+
+        try {
+            $actions->issue($athlete, 'reset');
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return back()->with('error', 'No se pudo enviar el correo. Intenta de nuevo en un minuto.')
+                ->with('active_client_tab', 'datos_generales');
+        }
+
+        return back()->with('success', 'Solicitud procesada. El atleta debe revisar su correo (también spam) y abrir el enlace del correo y usar el código vigente. El código vence en 15 minutos.')
+            ->with('active_client_tab', 'datos_generales');
     }
 
     public function resendActivationCode(Client $client)

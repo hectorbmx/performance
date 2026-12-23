@@ -94,6 +94,42 @@ class AthleteAccountTest extends TestCase
         $this->assertSame('coach-token',DB::table('password_reset_tokens')->value('token'));
         $this->postJson(self::ROOT.'/password/reset',$data)->assertUnprocessable();
     }
+    public function test_linked_coach_can_email_recovery_to_converted_athlete(): void
+    {
+        $coach = User::factory()->create();
+        $coach->setRelation('roles', new \Illuminate\Database\Eloquent\Collection([
+            new \Spatie\Permission\Models\Role(['name' => 'coach', 'guard_name' => 'web']),
+        ]));
+        $client = Client::create(['coach_id' => $coach->id, 'first_name' => 'Convertido', 'is_active' => true]);
+        $athlete = UserApp::create([
+            'client_id' => $client->id, 'email' => 'converted@example.test',
+            'is_active' => true, 'self_registered_at' => now(),
+            'password' => Hash::make('OldPassword123!'),
+        ]);
+        $other = User::factory()->create();
+        $other->setRelation('roles', $coach->roles);
+        $url = route('coach.clients.password-recovery', $client);
+
+        $this->actingAs($other)->post($url)->assertForbidden();
+        Mail::assertNothingSent();
+
+        $this->actingAs($coach)->post($url)->assertRedirect()->assertSessionHas('success');
+        $this->assertCount(1, Mail::sent(AthleteAccountCode::class, fn ($mail) => $mail->purpose === 'reset' && $mail->hasTo($athlete->email)));
+        $this->assertTrue(Hash::check('OldPassword123!', $athlete->fresh()->password));
+
+        $this->get(route('app.password-recovery.show'))->assertOk()->assertSee('Código de seis dígitos');
+        $this->post(route('app.password-recovery.store'), [
+            'email' => $athlete->email, 'code' => $this->code('reset'),
+            'password' => 'NewPassword123!', 'password_confirmation' => 'NewPassword123!',
+        ])->assertOk()->assertViewIs('app-password-setup.success');
+        $this->assertTrue(Hash::check('NewPassword123!', $athlete->fresh()->password));
+        $this->assertNotNull($athlete->fresh()->email_verified_at);
+
+        $athlete->update(['is_active' => false]);
+        $this->post($url)->assertRedirect()->assertSessionHas('error');
+        $this->assertCount(1, Mail::sent(AthleteAccountCode::class));
+    }
+
     public function test_reset_request_does_not_disclose_unknown_or_inactive_email(): void {
         $a=$this->postJson(self::ROOT.'/password/forgot',['email'=>'missing@example.test'])->assertOk()->json();
         $user=$this->register();$user->update(['is_active'=>false]);
