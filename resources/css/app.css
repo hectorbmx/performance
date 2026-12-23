@@ -4,16 +4,47 @@
 @tailwind components;
 @tailwind utilities;
 
-.quill-section .ql-container {
-    min-height: 8rem;
+.quill-section.ql-container {
     border-bottom-left-radius: 0.5rem;
     border-bottom-right-radius: 0.5rem;
     font-family: inherit;
     font-size: 0.875rem;
 }
 
-.quill-section .ql-toolbar {
+.quill-section .ql-editor {
+    min-height: 14rem;
+    line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+    .quill-section .ql-editor {
+        min-height: 11rem;
+    }
+}
+
+fieldset .ql-toolbar.ql-snow {
     border-top-left-radius: 0.5rem;
     border-top-right-radius: 0.5rem;
     background: #f8fafc;
+}
+
+[data-coach-theme="dark"] fieldset .ql-toolbar.ql-snow,
+[data-coach-theme="dark"] .quill-section.ql-container.ql-snow,
+[data-coach-theme="dark"] fieldset .ql-toolbar .ql-picker-options {
+    background: var(--coach-surface);
+    border-color: var(--coach-border);
+    color: var(--coach-text);
+}
+
+[data-coach-theme="dark"] fieldset .ql-toolbar .ql-picker-label,
+[data-coach-theme="dark"] fieldset .ql-toolbar .ql-picker-item {
+    color: var(--coach-secondary);
+}
+
+[data-coach-theme="dark"] fieldset .ql-toolbar .ql-stroke {
+    stroke: var(--coach-secondary);
+}
+
+[data-coach-theme="dark"] fieldset .ql-toolbar .ql-fill {
+    fill: var(--coach-secondary);
 }
