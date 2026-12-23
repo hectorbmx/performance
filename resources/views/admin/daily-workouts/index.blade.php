@@ -7,6 +7,7 @@
         $calendarQuery = ['view' => $calendarView, 'date' => $calendarDate, 'channel' => $channel];
         $previewQuery = ['calendar_view' => $calendarView, 'calendar_date' => $calendarDate, 'channel' => $channel];
         $reopenCreate = $openCreateDialog || old('_calendar_create');
+        $reopenAi = old('_ai_generate');
     @endphp
     <div class="mx-auto max-w-7xl space-y-6 text-slate-900" x-data="{ createDate: @js(old('calendar_date', $newRoutineDate)), copyPublicationId: @js(old('source_publication_id')), copyTitle: '', copyDate: @js(old('date', $today)) }">
         <header class="flex flex-wrap items-start justify-between gap-4">
@@ -15,6 +16,10 @@
                 <p class="mt-1 text-sm text-slate-500">Programa el WOD diario de Master para todos los atletas registrados.</p>
             </div>
             <div class="flex flex-wrap gap-2">
+                <button type="button" aria-haspopup="dialog" @click="$refs.generateRoutine.showModal()"
+                        class="inline-flex items-center gap-2 rounded-lg border border-indigo-300 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
+                    Generar con IA
+                </button>
                 <button type="button" aria-haspopup="dialog" @click="createDate = @js($newRoutineDate); $refs.createRoutine.showModal()"
                         class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
@@ -23,7 +28,7 @@
             </div>
         </header>
 
-        @unless($reopenCreate && $errors->any())
+        @unless(($reopenCreate || $reopenAi) && $errors->any())
             @include('admin.daily-workouts.messages')
         @endunless
 
@@ -179,16 +184,6 @@
 
             <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs text-slate-500">
                 <span>Zona horaria: Ciudad de México · Cambio de rutina a medianoche.</span>
-                <div class="flex items-center gap-1.5">
-                    <span class="h-2 w-2 rounded-full {{ $fallbackReady ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                    <span class="font-medium {{ $fallbackReady ? 'text-emerald-700' : 'text-amber-700' }}">Rutina de respaldo</span>
-                    @if ($fallback)
-                        <a class="font-semibold text-indigo-700 hover:underline" href="{{ route('admin.daily-workouts.preview', ['version' => $fallback->version] + $previewQuery) }}">{{ $fallback->version->content['title'] }}</a>
-                    @endif
-                    @unless ($fallbackReady)
-                        <span class="text-amber-700">{{ $fallback ? 'Requiere reemplazo' : 'Sin publicar' }}</span>
-                    @endunless
-                </div>
             </div>
         </section>
 
@@ -240,6 +235,54 @@
                     <button type="button" @click="$refs.copyRoutine.close()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Cancelar</button>
                     <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Copiar</button>
                 </div>
+            </form>
+        </dialog>
+
+        <dialog x-ref="generateRoutine" aria-labelledby="generate-routine-title" @if($reopenAi) x-init="$el.showModal()" @endif
+                class="w-[min(94vw,42rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
+            <div class="flex items-center justify-between border-b border-slate-200 p-5">
+                <div>
+                    <h2 id="generate-routine-title" class="text-xl font-bold">Generar borrador CrossFit con IA</h2>
+                    <p class="text-sm text-slate-500">Revisa y edita el resultado antes de publicarlo.</p>
+                </div>
+                <form method="dialog"><button type="submit" aria-label="Cerrar" class="text-xl text-slate-500">×</button></form>
+            </div>
+            <form method="POST" action="{{ route('admin.daily-workouts.generate') }}" class="space-y-4 p-5 text-sm">
+                @csrf
+                <input type="hidden" name="_ai_generate" value="1">
+                <input type="hidden" name="calendar_view" value="{{ $calendarView }}">
+                <input type="hidden" name="calendar_date" :value="createDate">
+                @if($reopenAi && $errors->any()) @include('admin.daily-workouts.messages') @endif
+                <label class="block font-medium">Qué quieres trabajar
+                    <textarea name="brief" rows="4" minlength="10" maxlength="1000" required placeholder="Ejemplo: trabajo de piernas y capacidad aeróbica, sin barra olímpica" class="mt-1 block w-full rounded-lg border-slate-300">{{ old('brief') }}</textarea>
+                </label>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="block font-medium">Formato
+                        <select name="training_mode" class="mt-1 block w-full rounded-lg border-slate-300">
+                            @foreach(['amrap' => 'AMRAP', 'emom' => 'EMOM', 'for_time' => 'For Time', 'rft' => 'RFT', 'custom' => 'Personalizado'] as $value => $label)
+                                <option value="{{ $value }}" @selected(old('training_mode', 'amrap') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="block font-medium">Nivel
+                        <select name="level" class="mt-1 block w-full rounded-lg border-slate-300">
+                            @foreach($levels as $value => $label)
+                                <option value="{{ $value }}" @selected(old('level', 'beginner') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="block font-medium">Duración (min)
+                        <input name="duration_minutes" type="number" min="5" max="180" value="{{ old('duration_minutes', 30) }}" required class="mt-1 block w-full rounded-lg border-slate-300">
+                    </label>
+                    <label class="block font-medium">Portada
+                        <select name="cover" class="mt-1 block w-full rounded-lg border-slate-300">
+                            @foreach($covers as $value => $label)
+                                <option value="{{ $value }}" @selected(old('cover', 'back-squat') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+                <button class="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700">Generar borrador</button>
             </form>
         </dialog>
 

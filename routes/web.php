@@ -92,6 +92,8 @@ Route::middleware(['auth', 'admin'])
         Route::get('daily-workouts/versions/{version}/duplicate', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'duplicate'])
             ->whereNumber('version')->name('daily-workouts.duplicate');
         Route::post('daily-workouts/publications', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'publish'])->name('daily-workouts.publish');
+        Route::post('daily-workouts/generate', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'generate'])
+            ->middleware('throttle:5,1')->name('daily-workouts.generate');
         Route::post('daily-workouts/publications/copy', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'copy'])->name('daily-workouts.copy');
         Route::delete('daily-workouts/publications/{date}', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'withdraw'])
             ->where('date', '\d{4}-\d{2}-\d{2}')->name('daily-workouts.withdraw');

@@ -14,6 +14,7 @@ use App\Models\WorkoutExercise;
 use App\Services\DailyWorkoutPublishing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -71,7 +72,8 @@ class MasterWodCalendarTest extends TestCase
             ->assertSee('CrossFit')
             ->assertSee('Gym')
             ->assertDontSee('Nivel de acceso del atleta')
-            ->assertDontSee('Generar con IA');
+            ->assertSee('Generar con IA')
+            ->assertDontSee('Rutina de respaldo');
     }
 
     public function test_master_can_publish_multiple_formats_on_the_same_day_and_withdraw_one(): void
@@ -82,8 +84,7 @@ class MasterWodCalendarTest extends TestCase
             'level' => 'beginner', 'duration_minutes' => 30,
             'sections' => [['name' => 'AMRAP', 'body_html' => '<p>10 burpees</p>']],
         ]);
-        $this->publish($crossfit, 'fallback');
-        $this->publish($crossfit, 'scheduled', '2026-12-19');
+        $this->publish($crossfit, '2026-12-19');
 
         $exercise = WorkoutExercise::create([
             'code' => 'back_squat', 'names' => ['es' => 'Sentadilla'],
@@ -98,7 +99,7 @@ class MasterWodCalendarTest extends TestCase
                 'reps_max' => 12, 'target_rir' => 2, 'rest_seconds' => 120,
             ]],
         ]);
-        $this->publish($gym, 'scheduled', '2026-12-19');
+        $this->publish($gym, '2026-12-19');
 
         $active = DailyWorkoutPublication::where('slot', '2026-12-19')->whereNull('withdrawn_at')->get();
         $this->assertCount(2, $active);
@@ -158,8 +159,7 @@ class MasterWodCalendarTest extends TestCase
                     'score' => ['enabled' => 1, 'result_type' => 'time', 'unit_id' => $unit->id, 'leaderboard' => 1]],
             ],
         ]);
-        $this->publish($version, 'fallback');
-        $this->publish($version, 'scheduled', '2026-12-18');
+        $this->publish($version, '2026-12-18');
         $client = Client::create(['coach_id' => $this->app['auth']->id(), 'first_name' => 'Atleta', 'is_active' => true]);
         $athlete = UserApp::create(['client_id' => $client->id, 'email' => 'atleta@example.test', 'is_active' => true]);
         Sanctum::actingAs($athlete);
@@ -199,7 +199,7 @@ class MasterWodCalendarTest extends TestCase
                 'score' => ['enabled' => 1, 'result_type' => 'reps', 'unit_id' => $unit->id],
             ]],
         ]);
-        $this->publish($version, 'fallback');
+        $this->publish($version, '2026-12-18');
         $client = Client::create(['coach_id' => $this->app['auth']->id(), 'first_name' => 'Atleta', 'is_active' => true]);
         $athlete = UserApp::create(['client_id' => $client->id, 'email' => 'gym@example.test', 'is_active' => true]);
         Sanctum::actingAs($athlete);
@@ -258,10 +258,63 @@ class MasterWodCalendarTest extends TestCase
         return DailyWorkoutVersion::latest('id')->firstOrFail();
     }
 
-    private function publish(DailyWorkoutVersion $version, string $kind, ?string $date = null): void
+    public function test_empty_day_has_no_fallback_and_ai_creates_only_a_draft(): void
+    {
+        $this->assertSame([], app(DailyWorkoutPublishing::class)->daily('training', '2026-12-18')['data']);
+        config(['services.openai.key' => 'test-key', 'services.openai.wod_model' => 'gpt-4o-mini']);
+        Http::fake(['api.openai.com/v1/responses' => Http::response([
+            'status' => 'completed',
+            'output' => [['content' => [['type' => 'output_text', 'text' => json_encode([
+                'title' => 'WOD de prueba', 'description' => 'Trabajo progresivo.',
+                'goal' => 'Resistencia', 'sections' => [
+                    ['name' => 'Calentamiento', 'body' => 'Movilidad durante cinco minutos.'],
+                    ['name' => 'AMRAP', 'body' => 'Tres rondas de sentadillas y remo.'],
+                ],
+            ])]]]],
+        ], 200)]);
+
+        $this->post('/admin/daily-workouts/generate', [
+            'brief' => 'Trabajo aeróbico con sentadillas y remo',
+            'training_mode' => 'amrap', 'level' => 'beginner',
+            'duration_minutes' => 30, 'cover' => 'back-squat',
+            'calendar_date' => '2026-12-19',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, DailyWorkoutVersion::count());
+        $this->assertSame(0, DailyWorkoutPublication::count());
+        $this->assertSame('WOD de prueba', DailyWorkoutVersion::firstOrFail()->content['title']);
+        $this->assertSame([], app(DailyWorkoutPublishing::class)->daily('training', '2026-12-18')['data']);
+
+        DailyWorkoutPublication::create([
+            'slot' => 'fallback',
+            'daily_workout_version_id' => DailyWorkoutVersion::firstOrFail()->id,
+            'published_by' => $this->app['auth']->id(),
+            'published_at' => now(),
+        ]);
+        $this->assertSame([], app(DailyWorkoutPublishing::class)->daily('training', '2026-12-18')['data']);
+        $this->get('/admin/daily-workouts')->assertOk()->assertSee('WOD de prueba');
+    }
+
+    public function test_ai_generation_needs_a_server_key(): void
+    {
+        config(['services.openai.key' => null]);
+        Http::fake();
+
+        $this->post('/admin/daily-workouts/generate', [
+            'brief' => 'Trabajo aeróbico con sentadillas y remo',
+            'training_mode' => 'amrap', 'level' => 'beginner',
+            'duration_minutes' => 30, 'cover' => 'back-squat',
+        ])->assertRedirect()->assertSessionHasErrors('ai');
+
+        Http::assertNothingSent();
+        $this->assertSame(0, DailyWorkoutVersion::count());
+    }
+
+    private function publish(DailyWorkoutVersion $version, string $date): void
     {
         $this->post('/admin/daily-workouts/publications', [
-            'version_id' => $version->id, 'kind' => $kind, 'date' => $date,
+            'version_id' => $version->id, 'date' => $date,
         ])->assertRedirect()->assertSessionHasNoErrors();
     }
 }

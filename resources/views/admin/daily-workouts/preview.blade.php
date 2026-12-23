@@ -72,7 +72,6 @@
                 <form method="POST" action="{{ route('admin.daily-workouts.publish') }}" class="space-y-3">
                     @csrf
                     <input type="hidden" name="version_id" value="{{ $version->id }}">
-                    <input type="hidden" name="kind" value="scheduled">
                     <input type="hidden" name="calendar_view" value="{{ $calendarView }}">
                     <input type="hidden" name="calendar_date" value="{{ $calendarDate }}">
                     <input type="hidden" name="channel" value="training">
@@ -81,15 +80,6 @@
                     </label>
                     <p class="text-sm text-slate-600">Puedes publicar varias rutinas en la misma fecha.</p>
                     <button class="w-full rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Programar rutina</button>
-                </form>
-                <form method="POST" action="{{ route('admin.daily-workouts.publish') }}" class="border-t border-slate-100 pt-4">
-                    @csrf
-                    <input type="hidden" name="version_id" value="{{ $version->id }}">
-                    <input type="hidden" name="kind" value="fallback">
-                    <input type="hidden" name="calendar_view" value="{{ $calendarView }}">
-                    <input type="hidden" name="calendar_date" value="{{ $calendarDate }}">
-                    <div class="mb-3"><input type="hidden" name="channel" value="training"></div>
-                    <button class="w-full rounded-xl border border-indigo-200 px-3 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">Publicar como respaldo</button>
                 </form>
             </section>
         </div>

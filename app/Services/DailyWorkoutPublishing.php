@@ -16,7 +16,6 @@ use Illuminate\Validation\ValidationException;
 class DailyWorkoutPublishing
 {
     public const TIMEZONE = 'America/Mexico_City';
-    public const FALLBACK = 'fallback';
     public const TRAINING = 'training';
     public const GYM = 'gym';
     public const COVERS = [
@@ -180,15 +179,12 @@ class DailyWorkoutPublishing
 
     public function publish(User $admin, DailyWorkoutVersion $version, string $date, string $channel = self::TRAINING): void
     {
-        if ($date !== self::FALLBACK && $date < $this->today()) {
+        if ($date < $this->today()) {
             throw ValidationException::withMessages(['date' => 'Elige hoy o una fecha futura.']);
         }
 
         DB::transaction(function () use ($admin, $version, $date, $channel) {
             $this->assertEligible($version);
-            if ($date !== self::FALLBACK && !$this->usable($this->publication($this->slot(self::FALLBACK, $channel)))) {
-                throw ValidationException::withMessages(['version_id' => 'Publica primero una rutina de respaldo válida.']);
-            }
             $slot = $this->slot($date, $channel);
             $existing = DailyWorkoutPublication::where('slot', $slot)
                 ->where('daily_workout_version_id', $version->id)
@@ -216,7 +212,6 @@ class DailyWorkoutPublishing
 
     public function withdraw(User $admin, string $date, int $publicationId, string $channel = self::TRAINING): void
     {
-        abort_if($date === self::FALLBACK, 422, 'El respaldo se reemplaza por otra rutina válida.');
         $publication = DailyWorkoutPublication::whereKey($publicationId)
             ->where('slot', $this->slot($date, $channel))
             ->whereNull('withdrawn_at')
@@ -225,15 +220,6 @@ class DailyWorkoutPublishing
             'withdrawn_by' => $admin->id,
             'withdrawn_at' => now(),
         ])->save();
-    }
-
-    public function publication(string $slot): ?DailyWorkoutPublication
-    {
-        return DailyWorkoutPublication::with('version')
-            ->where('slot', $slot)
-            ->whereNull('withdrawn_at')
-            ->latest('id')
-            ->first();
     }
 
     public function usable(?DailyWorkoutPublication $publication): bool
@@ -252,14 +238,12 @@ class DailyWorkoutPublishing
     public function daily(string $channel = self::TRAINING, ?string $date = null): array
     {
         $date ??= $this->today();
-        $fallbackSlot = $this->slot(self::FALLBACK, $channel);
-
         return [
             'date' => $date,
             'timezone' => self::TIMEZONE,
             'data' => $this->resolve($date, $channel)->map(fn (DailyWorkoutPublication $publication) =>
                 $this->present($publication->version) + [
-                    'source' => $publication->slot === $fallbackSlot ? 'fallback' : 'scheduled',
+                    'source' => 'scheduled',
                 ]
             )->all(),
         ];
@@ -274,12 +258,7 @@ class DailyWorkoutPublishing
             ->get()
             ->filter(fn (DailyWorkoutPublication $publication) => $this->usable($publication))
             ->values();
-        if ($scheduled->isNotEmpty()) {
-            return $scheduled;
-        }
-
-        $fallback = $this->publication($this->slot(self::FALLBACK, $channel));
-        return $this->usable($fallback) ? collect([$fallback]) : collect();
+        return $scheduled;
     }
 
     public function present(DailyWorkoutVersion $version): array
