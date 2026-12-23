@@ -64,8 +64,16 @@ class DailyWorkoutAiGenerator
             throw ValidationException::withMessages(['ai' => 'No se pudo conectar con el generador. Intenta de nuevo.']);
         }
 
-        if (!$response->successful() || $response->json('status') !== 'completed') {
-            throw ValidationException::withMessages(['ai' => 'El generador no completó el WOD. Revisa la clave y el modelo configurados.']);
+        if (!$response->successful()) {
+            $code = $response->json('error.code') ?: $response->json('error.type') ?: 'unknown';
+            if (in_array($code, ['credit_balance_exhausted', 'insufficient_quota'], true)) {
+                throw ValidationException::withMessages(['ai' => 'La cuenta de API de OpenAI no tiene saldo disponible. Revisa la facturación de API antes de generar WODs.']);
+            }
+            throw ValidationException::withMessages(['ai' => "OpenAI rechazó la solicitud (HTTP {$response->status()}, {$code})."]);
+        }
+        if ($response->json('status') !== 'completed') {
+            $reason = $response->json('incomplete_details.reason') ?: $response->json('status') ?: 'unknown';
+            throw ValidationException::withMessages(['ai' => "OpenAI no completó el WOD ({$reason})."]);
         }
 
         $text = null;

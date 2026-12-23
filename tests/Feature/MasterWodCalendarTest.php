@@ -311,6 +311,22 @@ class MasterWodCalendarTest extends TestCase
         $this->assertSame(0, DailyWorkoutVersion::count());
     }
 
+    public function test_ai_generation_explains_exhausted_api_credit_without_saving_a_draft(): void
+    {
+        config(['services.openai.key' => 'test-key']);
+        Http::fake(['api.openai.com/v1/responses' => Http::response([
+            'error' => ['code' => 'credit_balance_exhausted', 'type' => 'insufficient_quota'],
+        ], 429)]);
+
+        $this->post('/admin/daily-workouts/generate', [
+            'brief' => 'Trabajo aeróbico con sentadillas y remo',
+            'training_mode' => 'amrap', 'level' => 'beginner',
+            'duration_minutes' => 30, 'cover' => 'back-squat',
+        ])->assertRedirect()->assertSessionHasErrors('ai');
+
+        $this->assertSame(0, DailyWorkoutVersion::count());
+    }
+
     private function publish(DailyWorkoutVersion $version, string $date): void
     {
         $this->post('/admin/daily-workouts/publications', [
