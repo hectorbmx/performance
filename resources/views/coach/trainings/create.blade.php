@@ -690,7 +690,7 @@
   const sectionTabs = document.getElementById('sectionTabs');
   if (!sectionsEl || !tpl || !addBtn) return;
 
-  const SEARCH_URL = @json(route('coach.library.search'));
+  const SEARCH_URL = @json(route('coach.library.search', [], false));
   const UNITS = Array.isArray(window.__units) ? window.__units : [];
   const OLD_SECTIONS = Array.isArray(window.__oldSections) ? window.__oldSections : Object.values(window.__oldSections || {});
   const UNIT_REQUIRED_TYPES = ['weight','time','distance','reps','rounds','sets','calories','points'];
@@ -1220,7 +1220,7 @@ function removeVideoFromSection(sectionEl, videoId) {
       event.detail.forEach(item => addPill(item, false));
       setEmptyState();
     });
-    const searchUrlBase = @json(route('coach.clients.search'));
+    const searchUrlBase = @json(route('coach.clients.search', [], false));
     let timer = null;
     let abortController = null;
 
@@ -1437,7 +1437,7 @@ function removeVideoFromSection(sectionEl, videoId) {
       event.detail.forEach(item => addPill(item));
       setEmptyState();
     });
-    const searchUrlBase = @json(route('coach.groups.search'));
+    const searchUrlBase = @json(route('coach.groups.search', [], false));
     let timer = null;
     let abortController = null;
 
@@ -1618,7 +1618,7 @@ function removeVideoFromSection(sectionEl, videoId) {
         }
     
 (() => {
-  const SEARCH_URL = @json(route('coach.library.search'));
+  const SEARCH_URL = @json(route('coach.library.search', [], false));
 
   const escapeHtml = (str) =>
     String(str).replace(/[&<>"']/g, s => ({
