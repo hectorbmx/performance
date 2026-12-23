@@ -6,6 +6,7 @@ use App\Enums\TipStatus;
 use App\Models\Tip;
 use App\Models\User;
 use App\Services\Tips\TipService;
+use App\Services\Tips\TipNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -32,11 +33,13 @@ class TipWorkflowTest extends TestCase
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         (require database_path('migrations/2014_10_12_000000_create_users_table.php'))->up();
         (require database_path('migrations/2026_01_04_234242_create_permission_tables.php'))->up();
+        (require database_path('migrations/2026_01_04_234310_create_coach_profiles_table.php'))->up();
         (require database_path('migrations/2026_09_11_000001_create_tips_table.php'))->up();
         (require database_path('migrations/2026_09_15_000001_add_expires_at_to_tips_table.php'))->up();
         Storage::fake('local');
         $this->coach = $this->actor('coach');
         $this->admin = $this->actor('admin');
+        $this->spy(TipNotificationService::class);
         $this->service = app(TipService::class);
     }
 
@@ -72,7 +75,9 @@ class TipWorkflowTest extends TestCase
         $tip = $this->service->save($this->coach, array_merge($this->content(), ['expires_at' => now()->addWeek()]), intent: 'submit');
         $this->assertSame(TipStatus::PENDING_APPROVAL, $tip->status);
         $this->assertNotNull($tip->expires_at);
+        $this->app->make(TipNotificationService::class)->shouldNotHaveReceived('notifyPublished');
         $approved = $this->service->transition($this->admin, $tip->id, 'approve');
+        $this->app->make(TipNotificationService::class)->shouldHaveReceived('notifyPublished')->once();
         $this->assertSame(TipStatus::PUBLISHED, $approved->status);
         $this->assertSame($this->admin->id, $approved->reviewed_by);
         $this->assertSame($this->coach->id, $approved->coach_id);

@@ -10,8 +10,11 @@ use App\Models\Client;
 use App\Models\ClientMembership;
 use App\Models\CoachClientPlan;
 use App\Models\Tip;
+use App\Models\PushNotification;
 use App\Models\User;
 use App\Models\UserApp;
+use App\Services\AppNotificationService;
+use App\Services\Tips\TipNotificationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -95,6 +98,26 @@ class AppTipsApiTest extends TestCase
         $this->getJson('/api/v1/app/tips/'.$tenant->id)->assertOk();
         $this->getJson('/api/v1/app/tips/'.$foreign->id)->assertNotFound();
         $this->getJson('/api/v1/app/tips/'.$draft->id)->assertNotFound();
+    }
+
+    public function test_published_coach_tip_notifies_only_athletes_who_can_see_it(): void
+    {
+        $eligible = $this->athleteFor($this->coach, 'active');
+        $this->athleteFor($this->coach, 'expired');
+        $this->athleteFor($this->otherCoach, 'active');
+        $tip = $this->publishedTip('Consejo nuevo', TipScope::TENANT, $this->coach);
+
+        $this->mock(AppNotificationService::class, function ($mock) use ($eligible, $tip): void {
+            $mock->shouldReceive('sendToUserApp')->once()->withArgs(fn ($recipient, $type, $title, $body, $data) =>
+                $recipient->id === $eligible->id
+                && $type === 'tip_published'
+                && $title === 'Nuevo tip de tu coach'
+                && $body === $tip->title
+                && $data === ['action' => 'open_tip', 'tip_id' => $tip->id]
+            )->andReturn(new PushNotification);
+        });
+
+        app(TipNotificationService::class)->notifyPublished($tip);
     }
 
     public function test_expired_athlete_sees_only_global_tips_and_trainings_remain_blocked(): void

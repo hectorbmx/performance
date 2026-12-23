@@ -17,7 +17,7 @@ use Throwable;
 
 class TipService
 {
-    public function __construct(private TipImageService $images) {}
+    public function __construct(private TipImageService $images, private TipNotificationService $notifications) {}
 
     public function save(User $actor, array $content, ?int $id = null, ?UploadedFile $image = null, bool $removeImage = false, ?string $intent = null): Tip
     {
@@ -77,12 +77,22 @@ class TipService
 
     public function transition(User $actor, int $id, string $action, ?string $reason = null): Tip
     {
-        return DB::transaction(function () use ($actor, $id, $action, $reason) {
+        $tip = DB::transaction(function () use ($actor, $id, $action, $reason) {
             $tip = Tip::query()->lockForUpdate()->findOrFail($id);
             $this->applyTransition($actor, $tip, $action, $reason);
 
             return $tip;
         });
+
+        if ($action === 'approve' && $tip->scope === TipScope::TENANT) {
+            try {
+                $this->notifications->notifyPublished($tip);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $tip;
     }
 
     private function applyTransition(User $actor, Tip $tip, string $action, ?string $reason): void

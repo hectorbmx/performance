@@ -5,6 +5,7 @@ use App\Enums\TipStatus;
 use App\Models\Tip;
 use App\Models\User;
 use App\Services\Tips\TipService;
+use App\Services\Tips\TipNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +31,7 @@ class CoachTipsPanelTest extends TestCase
             $table->id(); $table->unsignedBigInteger('coach_id'); $table->date('ends_at'); $table->string('billing_status'); $table->softDeletes();
         });
         Storage::fake('local');
+        $this->spy(TipNotificationService::class);
         $this->withoutVite();
         $this->coach = $this->actor();
         $this->other = $this->actor();
