@@ -256,6 +256,7 @@
                 <label class="block font-medium">Qué quieres trabajar
                     <textarea name="brief" rows="4" minlength="10" maxlength="1000" required placeholder="Ejemplo: trabajo de piernas y capacidad aeróbica, sin barra olímpica" class="mt-1 block w-full rounded-lg border-slate-300">{{ old('brief') }}</textarea>
                 </label>
+                <p class="text-xs text-slate-500">Describe el entrenamiento sin incluir nombres ni datos personales de atletas.</p>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="block font-medium">Formato
                         <select name="training_mode" class="mt-1 block w-full rounded-lg border-slate-300">

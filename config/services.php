@@ -34,6 +34,13 @@ return [
         'key' => env('OPENAI_API_KEY'),
         'wod_model' => env('OPENAI_WOD_MODEL', 'gpt-4o-mini'),
     ],
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'wod_model' => env('GEMINI_WOD_MODEL', 'gemini-3.1-flash-lite'),
+    ],
+    'wod_ai' => [
+        'provider' => env('WOD_AI_PROVIDER', 'gemini'),
+    ],
   'stripe' => [
         'secret' => env('STRIPE_SECRET'),
         'key' => env('STRIPE_KEY'),

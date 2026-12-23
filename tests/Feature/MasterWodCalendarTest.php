@@ -261,7 +261,7 @@ class MasterWodCalendarTest extends TestCase
     public function test_empty_day_has_no_fallback_and_ai_creates_only_a_draft(): void
     {
         $this->assertSame([], app(DailyWorkoutPublishing::class)->daily('training', '2026-12-18')['data']);
-        config(['services.openai.key' => 'test-key', 'services.openai.wod_model' => 'gpt-4o-mini']);
+        config(['services.wod_ai.provider' => 'openai', 'services.openai.key' => 'test-key', 'services.openai.wod_model' => 'gpt-4o-mini']);
         Http::fake(['api.openai.com/v1/responses' => Http::response([
             'status' => 'completed',
             'output' => [['content' => [['type' => 'output_text', 'text' => json_encode([
@@ -298,7 +298,7 @@ class MasterWodCalendarTest extends TestCase
 
     public function test_ai_generation_needs_a_server_key(): void
     {
-        config(['services.openai.key' => null]);
+        config(['services.wod_ai.provider' => 'openai', 'services.openai.key' => null]);
         Http::fake();
 
         $this->post('/admin/daily-workouts/generate', [
@@ -313,7 +313,7 @@ class MasterWodCalendarTest extends TestCase
 
     public function test_ai_generation_explains_exhausted_api_credit_without_saving_a_draft(): void
     {
-        config(['services.openai.key' => 'test-key']);
+        config(['services.wod_ai.provider' => 'openai', 'services.openai.key' => 'test-key']);
         Http::fake(['api.openai.com/v1/responses' => Http::response([
             'error' => ['code' => 'credit_balance_exhausted', 'type' => 'insufficient_quota'],
         ], 429)]);
@@ -325,6 +325,52 @@ class MasterWodCalendarTest extends TestCase
         ])->assertRedirect()->assertSessionHasErrors('ai');
 
         $this->assertSame(0, DailyWorkoutVersion::count());
+    }
+
+    public function test_gemini_generates_an_editable_crossfit_draft_without_publishing(): void
+    {
+        config([
+            'services.wod_ai.provider' => 'gemini',
+            'services.gemini.key' => 'gemini-test-key',
+            'services.gemini.wod_model' => 'gemini-3.1-flash-lite',
+        ]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [[
+                'finishReason' => 'STOP',
+                'content' => ['parts' => [['text' => json_encode([
+                    'title' => 'WOD Gemini', 'description' => 'Trabajo gradual.',
+                    'goal' => 'Resistencia', 'sections' => [
+                        ['name' => 'Calentamiento', 'body' => 'Movilidad durante cinco minutos.'],
+                        ['name' => 'AMRAP', 'body' => 'Sentadillas y remo por rondas.'],
+                    ],
+                ])]]],
+            ]],
+        ], 200)]);
+
+        $this->post('/admin/daily-workouts/generate', [
+            'brief' => 'Trabajo aeróbico con sentadillas y remo',
+            'training_mode' => 'amrap', 'level' => 'beginner',
+            'duration_minutes' => 30, 'cover' => 'back-squat',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'gemini-test-key')
+            && $request['generationConfig']['responseMimeType'] === 'application/json');
+        $this->assertSame('WOD Gemini', DailyWorkoutVersion::firstOrFail()->content['title']);
+        $this->assertSame(0, DailyWorkoutPublication::count());
+    }
+
+    public function test_gemini_requires_its_own_key(): void
+    {
+        config(['services.wod_ai.provider' => 'gemini', 'services.gemini.key' => null]);
+        Http::fake();
+
+        $this->post('/admin/daily-workouts/generate', [
+            'brief' => 'Trabajo aeróbico con sentadillas y remo',
+            'training_mode' => 'amrap', 'level' => 'beginner',
+            'duration_minutes' => 30, 'cover' => 'back-squat',
+        ])->assertRedirect()->assertSessionHasErrors('ai');
+
+        Http::assertNothingSent();
     }
 
     private function publish(DailyWorkoutVersion $version, string $date): void
