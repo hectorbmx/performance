@@ -14,9 +14,7 @@
         $inputClass = 'mt-1 block w-full rounded-lg border-slate-300 text-sm';
         $currentGoal = old('goal', $content['goal'] ?? '');
         $gymGoals = ['Fuerza', 'Hipertrofia', 'Resistencia', 'Movilidad', 'Rendimiento deportivo'];
-        $crossfitGoals = ['Acondicionamiento mixto', 'Fuerza', 'Gimnástica', 'Resistencia', 'Técnica'];
         if ($currentGoal !== '' && !in_array($currentGoal, $gymGoals, true)) array_unshift($gymGoals, $currentGoal);
-        if ($currentGoal !== '' && !in_array($currentGoal, $crossfitGoals, true)) array_unshift($crossfitGoals, $currentGoal);
         $numericFields = [
             'sets' => ['Series', 1, 6, 1],
             'reps_min' => ['Reps mínimas', 1, 30, 1],
@@ -44,6 +42,9 @@
             @if ($template)
                 @method('PATCH')
             @endif
+            @if (!empty($content['rules_version']))
+                <input type="hidden" name="rules_version" value="{{ $content['rules_version'] }}">
+            @endif
             <section class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm sm:grid-cols-2">
                 <label class="font-medium sm:col-span-2">Título
                     <input name="title" value="{{ old('title', $content['title'] ?? '') }}" required maxlength="150" class="{{ $inputClass }}">
@@ -54,17 +55,14 @@
                         <option value="gym" @selected($initialFormat === 'gym')>Gym</option>
                     </select>
                 </label>
-                <label class="font-medium">Objetivo
+                <label class="font-medium"><span x-text="format === 'gym' ? 'Objetivo' : 'Estímulo del WOD'"></span>
                     <select name="goal" x-show="format === 'gym'" x-bind:disabled="format !== 'gym'" required class="{{ $inputClass }}">
                         @foreach ($gymGoals as $gymGoal)
                             <option value="{{ $gymGoal }}" @selected(old('goal', $content['goal'] ?? '') === $gymGoal)>{{ $gymGoal }}</option>
                         @endforeach
                     </select>
-                    <select name="goal" x-show="format === 'training'" x-bind:disabled="format !== 'training'" required class="{{ $inputClass }}">
-                        @foreach ($crossfitGoals as $crossfitGoal)
-                            <option value="{{ $crossfitGoal }}" @selected(old('goal', $content['goal'] ?? '') === $crossfitGoal)>{{ $crossfitGoal }}</option>
-                        @endforeach
-                    </select>
+                    <input name="goal" x-show="format === 'training'" x-bind:disabled="format !== 'training'" required maxlength="100"
+                           value="{{ old('goal', $content['goal'] ?? '') }}" placeholder="Ej. Esfuerzo sostenido con técnica consistente" class="{{ $inputClass }}">
                 </label>
                 <label class="font-medium" x-show="format === 'training'" x-bind:disabled="format !== 'training'">Formato CrossFit
                     <select name="training_mode" x-model="trainingMode" x-bind:disabled="format !== 'training'" class="{{ $inputClass }}">

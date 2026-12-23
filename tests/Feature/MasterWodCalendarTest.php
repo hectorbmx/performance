@@ -264,13 +264,7 @@ class MasterWodCalendarTest extends TestCase
         config(['services.wod_ai.provider' => 'openai', 'services.openai.key' => 'test-key', 'services.openai.wod_model' => 'gpt-4o-mini']);
         Http::fake(['api.openai.com/v1/responses' => Http::response([
             'status' => 'completed',
-            'output' => [['content' => [['type' => 'output_text', 'text' => json_encode([
-                'title' => 'WOD de prueba', 'description' => 'Trabajo progresivo.',
-                'goal' => 'Resistencia', 'sections' => [
-                    ['name' => 'Calentamiento', 'body' => 'Movilidad durante cinco minutos.'],
-                    ['name' => 'AMRAP', 'body' => 'Tres rondas de sentadillas y remo.'],
-                ],
-            ])]]]],
+            'output' => [['content' => [['type' => 'output_text', 'text' => json_encode($this->aiContent('WOD de prueba'))]]]],
         ], 200)]);
 
         $this->post('/admin/daily-workouts/generate', [
@@ -337,13 +331,7 @@ class MasterWodCalendarTest extends TestCase
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
             'candidates' => [[
                 'finishReason' => 'STOP',
-                'content' => ['parts' => [['text' => json_encode([
-                    'title' => 'WOD Gemini', 'description' => 'Trabajo gradual.',
-                    'goal' => 'Resistencia', 'sections' => [
-                        ['name' => 'Calentamiento', 'body' => 'Movilidad durante cinco minutos.'],
-                        ['name' => 'AMRAP', 'body' => 'Sentadillas y remo por rondas.'],
-                    ],
-                ])]]],
+                'content' => ['parts' => [['text' => json_encode($this->aiContent('WOD Gemini'))]]],
             ]],
         ], 200)]);
 
@@ -356,6 +344,8 @@ class MasterWodCalendarTest extends TestCase
         Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'gemini-test-key')
             && $request['generationConfig']['responseMimeType'] === 'application/json');
         $this->assertSame('WOD Gemini', DailyWorkoutVersion::firstOrFail()->content['title']);
+        $this->assertSame('crossfit-v1', DailyWorkoutVersion::firstOrFail()->content['rules_version']);
+        $this->assertStringContainsString('Sentadilla al aire', DailyWorkoutVersion::firstOrFail()->content['sections'][0]['body_html']);
         $this->assertSame(0, DailyWorkoutPublication::count());
     }
 
@@ -371,6 +361,46 @@ class MasterWodCalendarTest extends TestCase
         ])->assertRedirect()->assertSessionHasErrors('ai');
 
         Http::assertNothingSent();
+    }
+
+    public function test_crossfit_rules_reject_unknown_movement_and_bad_duration(): void
+    {
+        $rules = app(\App\Services\CrossfitWodRules::class);
+        $content = $this->aiContent('Reglas');
+        $content['sections'][0]['movements'][0]['code'] = 'invented_move';
+        try {
+            $rules->normalize($content, 'beginner', 30);
+            $this->fail('Un movimiento inventado no debe pasar.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('ai', $exception->errors());
+        }
+
+        $content = $this->aiContent('Reglas');
+        $content['sections'][0]['minutes'] = 10;
+        try {
+            $rules->normalize($content, 'beginner', 30);
+            $this->fail('La duración inconsistente no debe pasar.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('ai', $exception->errors());
+        }
+    }
+
+    private function aiContent(string $title): array
+    {
+        return [
+            'title' => $title,
+            'description' => 'Trabajo progresivo.',
+            'stimulus' => 'Esfuerzo sostenido con técnica consistente',
+            'sections' => [
+                ['name' => 'Calentamiento', 'minutes' => 5, 'instructions' => 'Dos rondas tranquilas.',
+                    'movements' => [['code' => 'air_squat', 'dose' => '10 repeticiones', 'scale_code' => '']]],
+                ['name' => 'AMRAP', 'minutes' => 25, 'instructions' => 'Tantas rondas como sea posible.',
+                    'movements' => [
+                        ['code' => 'row', 'dose' => '200 m', 'scale_code' => ''],
+                        ['code' => 'push_up', 'dose' => '8 repeticiones', 'scale_code' => 'incline_push_up'],
+                    ]],
+            ],
+        ];
     }
 
     private function publish(DailyWorkoutVersion $version, string $date): void

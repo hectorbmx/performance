@@ -186,6 +186,15 @@
                 </button>
             </div>
 
+            <div class="px-6 pt-5">
+                <a id="createTrainingForGroupLink"
+                   href="{{ route('coach.trainings.create', ['group_id' => $group->id]) }}"
+                   class="block rounded-lg bg-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-indigo-700">
+                    Crear entrenamiento nuevo para este grupo
+                </a>
+                <p class="mt-3 text-center text-sm text-gray-500">O elige un entrenamiento existente:</p>
+            </div>
+
             <form method="POST" action="{{ route('coach.groups.trainings.store', $group) }}" class="p-6 space-y-4">
                 @csrf
                 <input type="hidden" name="scheduled_for" id="hiddenScheduledFor">
@@ -429,6 +438,10 @@
             
             dateElement.textContent = formatted;
             hiddenInput.value = date;
+            const createLink = document.getElementById('createTrainingForGroupLink');
+            const createUrl = new URL(createLink.href);
+            createUrl.searchParams.set('date', date);
+            createLink.href = createUrl.toString();
             modal.classList.remove('hidden');
         }
 

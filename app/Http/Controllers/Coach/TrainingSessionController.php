@@ -114,12 +114,19 @@ public function create(Request $request)
     $date = $request->get('date');
     $coachId = $request->user()->id;
     $presetClient = null;
+    $presetGroup = null;
 
     if ($request->filled('client_id')) {
         $presetClient = Client::query()
             ->where('coach_id', $coachId)
             ->where('is_active', true)
             ->findOrFail((int) $request->input('client_id'));
+    }
+
+    if ($request->filled('group_id')) {
+        $presetGroup = Group::query()
+            ->where('coach_id', $coachId)
+            ->findOrFail((int) $request->input('group_id'));
     }
 
     $clients = Client::where('coach_id', auth()->id())
@@ -130,7 +137,7 @@ public function create(Request $request)
 
     $assignedGroups = Group::query()
         ->where('coach_id', $coachId)
-        ->whereIn('id', collect(old('assigned_groups', []))->map(fn ($id) => (int) $id)->all())
+        ->whereIn('id', collect(old('assigned_groups', $presetGroup ? [$presetGroup->id] : []))->map(fn ($id) => (int) $id)->all())
         ->orderBy('name')
         ->get(['id','name']);
     $types = TrainingTypeCatalog::query()
@@ -159,7 +166,7 @@ public function create(Request $request)
         ->get(['id','name','thumbnail_url','youtube_id','training_type_catalog_id']);
 
 
-return view('coach.trainings.create', compact('date','types','goals','clients','assignedGroups','units','libraryVideos','presetClient'));
+return view('coach.trainings.create', compact('date','types','goals','clients','assignedGroups','units','libraryVideos','presetClient','presetGroup'));
 
 }
 
@@ -297,13 +304,14 @@ public function store(Request $request, AppNotificationService $notifications)
         'tag_color'        => ['nullable','regex:/^#[0-9A-Fa-f]{6}$/'],
         'cover_image'      => ['nullable','image','mimes:jpg,jpeg,png,webp','max:4096'],
         'return_client_id' => ['nullable','integer'],
+        'return_group_id' => ['nullable','integer'],
 
         // ✅ asignaciones (vienen del blade)
         'assigned_clients'   => ['nullable','array'],
         'assigned_clients.*' => ['integer'],
 
         'assigned_groups'    => ['nullable','array'],
-        'assigned_groups.*'  => ['integer'],
+        'assigned_groups.*'  => ['integer', Rule::exists('groups', 'id')->where(fn ($q) => $q->where('coach_id', $coachId))],
 
         // sections[]
         'sections'                         => ['required','array','min:1'],
@@ -387,9 +395,22 @@ foreach (($data['sections'] ?? []) as $idx => $s) {
             ->findOrFail((int) $data['return_client_id']);
     }
 
+    $returnGroup = null;
+    if (!empty($data['return_group_id'])) {
+        $returnGroup = Group::query()
+            ->where('coach_id', $coachId)
+            ->findOrFail((int) $data['return_group_id']);
+    }
+
     // ✅ regla: si es assigned debe traer al menos 1 atleta o 1 grupo
     $clientIds = $data['assigned_clients'] ?? [];
     $groupIds  = $data['assigned_groups'] ?? [];
+
+    if ($returnGroup && (($data['visibility'] ?? null) !== 'assigned' || !in_array($returnGroup->id, array_map('intval', $groupIds), true))) {
+        return back()
+            ->withErrors(['assigned_groups' => 'Mantén seleccionado el grupo para crearle este entrenamiento.'])
+            ->withInput();
+    }
 
     if (($data['visibility'] ?? 'free') === 'assigned' && count($clientIds) === 0 && count($groupIds) === 0) {
         return back()
@@ -519,7 +540,9 @@ if ($training->visibility === 'assigned') {
     $draftRevision = $request->input('browser_draft_revision');
     if (is_string($draftRevision) && preg_match('/\A[a-f0-9]{32}\z/', $draftRevision)) {
         $request->session()->flash('saved_training_browser_draft', [
-            'key' => 'coach-training-draft:v1:'.$coachId.':'.($returnClient?->id ?? 0),
+            'key' => $returnGroup
+                ? 'coach-training-draft:v1:'.$coachId.':group-'.$returnGroup->id
+                : 'coach-training-draft:v1:'.$coachId.':'.($returnClient?->id ?? 0),
             'revision' => $draftRevision,
         ]);
     }
@@ -532,6 +555,15 @@ if ($training->visibility === 'assigned') {
                 'month' => Carbon::parse($training->scheduled_at)->format('Y-m'),
             ])
             ->with('success', 'Entrenamiento creado correctamente.');
+    }
+
+    if ($returnGroup) {
+        return redirect()
+            ->route('coach.groups.show', [
+                'group' => $returnGroup->id,
+                'month' => Carbon::parse($training->scheduled_at)->format('Y-m'),
+            ])
+            ->with('success', 'Entrenamiento creado y asignado al grupo.');
     }
 
     return redirect()

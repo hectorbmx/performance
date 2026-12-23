@@ -19,6 +19,7 @@ class GroupController extends Controller
             ->when($q !== '', function ($query) use ($q) {
                 $query->where('name', 'like', "%{$q}%");
             })
+            ->with(['clients' => fn ($query) => $query->orderBy('first_name')->orderBy('last_name')])
             ->withCount(['clients', 'trainingAssignments'])
             ->orderBy('name')
             ->paginate(10)
@@ -99,7 +100,15 @@ class GroupController extends Controller
         $coachId = auth()->id();
         abort_unless($group->coach_id === $coachId, 403, 'No tienes acceso a este grupo.');
 
-        return view('coach.groups.edit', compact('group'));
+        $group->load(['clients' => fn ($query) => $query->orderBy('first_name')->orderBy('last_name')]);
+        $availableClients = Client::query()
+            ->where('coach_id', $coachId)
+            ->whereNotIn('id', $group->clients->pluck('id'))
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get();
+
+        return view('coach.groups.edit', compact('group', 'availableClients'));
     }
 
     public function update(Request $request, Group $group)
@@ -130,7 +139,7 @@ class GroupController extends Controller
         $group->update($data);
 
         return redirect()
-            ->route('coach.groups.show', $group)
+            ->route('coach.groups.edit', $group)
             ->with('success', 'Grupo actualizado correctamente.');
     }
 

@@ -5,7 +5,8 @@
         $weekStart = $selectedCarbon->copy()->startOfWeek(\Carbon\Carbon::MONDAY);
         $weekDays = collect(range(0, 6))->map(fn ($offset) => $weekStart->copy()->addDays($offset));
         $dayLabels = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
-        $selectedVisibility = old('visibility', isset($presetClient) && $presetClient ? 'assigned' : 'free');
+        $selectedVisibility = old('visibility', ($presetClient ?? null) || ($presetGroup ?? null) ? 'assigned' : 'free');
+        $selectedGroupIds = old('assigned_groups', ($presetGroup ?? null) ? [$presetGroup->id] : []);
         $selectedClientIds = collect(old('assigned_clients', isset($presetClient) && $presetClient ? [$presetClient->id] : []))
             ->map(fn ($id) => (int) $id)
             ->unique()
@@ -46,7 +47,7 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <a href="{{ route('coach.trainings.index') }}"
+                <a href="{{ ($presetGroup ?? null) ? route('coach.groups.show', $presetGroup) : route('coach.trainings.index') }}"
                    class="px-8 py-3 rounded-lg bg-indigo-100 text-sm font-semibold text-gray-700">
                     Cancelar
                 </a>
@@ -62,7 +63,7 @@
               action="{{ route('coach.trainings.store') }}"
               class="mt-8 space-y-8"
               enctype="multipart/form-data"
-              data-draft-key="coach-training-draft:v1:{{ auth()->id() }}:{{ $presetClient->id ?? 0 }}"
+              data-draft-key="coach-training-draft:v1:{{ auth()->id() }}:{{ ($presetGroup ?? null) ? 'group-'.$presetGroup->id : ($presetClient->id ?? 0) }}"
               data-has-old-input="{{ session()->hasOldInput() ? '1' : '0' }}"
               novalidate>
             @csrf
@@ -74,6 +75,12 @@
             <div id="trainingValidationError" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"></div>
             @if(isset($presetClient) && $presetClient)
                 <input type="hidden" name="return_client_id" value="{{ $presetClient->id }}">
+            @endif
+            @if($presetGroup ?? null)
+                <input type="hidden" name="return_group_id" value="{{ $presetGroup->id }}">
+                <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-800">
+                    Este entrenamiento se asignará a <strong>{{ $presetGroup->name }}</strong> al guardarlo.
+                </div>
             @endif
 
             @if ($errors->any())
@@ -334,7 +341,7 @@
                                     <div class="text-xs text-gray-600 mb-2">Grupos asignados</div>
 
                                     <div id="assignedGroupsPills" class="flex flex-wrap gap-2">
-                                        @foreach(old('assigned_groups', []) as $gid)
+                                        @foreach($selectedGroupIds as $gid)
                                             @php $g = ($assignedGroups ?? collect())->firstWhere('id', (int)$gid); @endphp
                                             @if($g)
                                                 <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-sm border border-emerald-100"
@@ -350,7 +357,7 @@
                                     </div>
 
                                     <div id="assignedGroupsEmpty"
-                                         class="text-sm text-gray-500 mt-2 {{ count(old('assigned_groups', [])) ? 'hidden' : '' }}">
+                                         class="text-sm text-gray-500 mt-2 {{ count($selectedGroupIds) ? 'hidden' : '' }}">
                                         No hay grupos asignados.
                                     </div>
                                 </div>

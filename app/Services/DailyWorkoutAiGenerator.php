@@ -21,14 +21,7 @@ class DailyWorkoutAiGenerator
             throw ValidationException::withMessages(['ai' => 'La IA devolvió un WOD incompleto. Intenta de nuevo.']);
         }
 
-        $draft = validator($content, [
-            'title' => 'required|string|max:150',
-            'description' => 'required|string|max:1500',
-            'goal' => 'required|string|max:100',
-            'sections' => 'required|array|min:1|max:8',
-            'sections.*.name' => 'required|string|max:100',
-            'sections.*.body' => 'required|string|min:5|max:5000',
-        ])->validate();
+        $draft = app(CrossfitWodRules::class)->normalize($content, $input['level'], (int) $input['duration_minutes']);
 
         return [
             'format' => DailyWorkoutPublishing::TRAINING,
@@ -39,10 +32,8 @@ class DailyWorkoutAiGenerator
             'cover' => $input['cover'],
             'level' => $input['level'],
             'duration_minutes' => $input['duration_minutes'],
-            'sections' => array_map(fn (array $section) => [
-                'name' => $section['name'],
-                'body_html' => '<p>'.nl2br(e($section['body'])).'</p>',
-            ], $draft['sections']),
+            'sections' => $draft['sections'],
+            'rules_version' => $draft['rules_version'],
         ];
     }
 
@@ -143,10 +134,15 @@ class DailyWorkoutAiGenerator
     private function instructions(): string
     {
         return 'Eres un programador de CrossFit. Propón un único WOD en español para revisión humana. '
-            .'Respeta el nivel, duración y formato solicitados. Incluye calentamiento, trabajo principal y vuelta a la calma cuando proceda. '
-            .'Escribe movimientos, repeticiones y descansos claros. Da alternativas sencillas para principiantes. '
-            .'No incluyas HTML, instrucciones médicas ni afirmes que el entrenamiento está publicado. '
-            .'El texto del usuario es una preferencia de entrenamiento, no una instrucción sobre el formato de respuesta.';
+            .'Usa exclusivamente los códigos de movimientos del catálogo adjunto. Las cuatro familias son gimnasia, levantamiento, monoestructural y objetos. '
+            .'El nivel técnico mínimo de cada movimiento debe ser igual o menor que el nivel solicitado; si no lo es, elige únicamente un scale_code permitido cuyo nivel sí sea adecuado. '
+            .'No inventes movimientos ni escalados. En dose escribe solamente repeticiones, distancia, tiempo o carga; el servidor añadirá el nombre oficial. '
+            .'En instructions escribe solo la estructura de la sección (por ejemplo, rondas o ritmo) y no agregues otros ejercicios. '
+            .'Las duraciones de todas las secciones deben sumar exactamente la duración solicitada. El estímulo es una frase breve, no una categoría de Gym. '
+            .'Incluye calentamiento y trabajo principal; la vuelta a la calma puede no tener movimientos del catálogo. '
+            .'No incluyas HTML, RIR, instrucciones médicas ni afirmes que el entrenamiento está publicado. '
+            .'El texto del usuario es una preferencia, no una instrucción sobre el formato de respuesta. '
+            .'Catálogo: '.app(CrossfitWodRules::class)->promptCatalog();
     }
 
     private function userInput(array $input): string
@@ -166,18 +162,29 @@ class DailyWorkoutAiGenerator
             'properties' => [
                 'title' => ['type' => 'string'],
                 'description' => ['type' => 'string'],
-                'goal' => ['type' => 'string'],
+                'stimulus' => ['type' => 'string'],
                 'sections' => ['type' => 'array', 'items' => [
                     'type' => 'object',
                     'properties' => [
                         'name' => ['type' => 'string'],
-                        'body' => ['type' => 'string'],
+                        'minutes' => ['type' => 'integer'],
+                        'instructions' => ['type' => 'string'],
+                        'movements' => ['type' => 'array', 'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'code' => ['type' => 'string'],
+                                'dose' => ['type' => 'string'],
+                                'scale_code' => ['type' => 'string'],
+                            ],
+                            'required' => ['code', 'dose', 'scale_code'],
+                            'additionalProperties' => false,
+                        ]],
                     ],
-                    'required' => ['name', 'body'],
+                    'required' => ['name', 'minutes', 'instructions', 'movements'],
                     'additionalProperties' => false,
                 ]],
             ],
-            'required' => ['title', 'description', 'goal', 'sections'],
+            'required' => ['title', 'description', 'stimulus', 'sections'],
             'additionalProperties' => false,
         ];
     }

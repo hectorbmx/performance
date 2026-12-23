@@ -56,13 +56,25 @@ class GroupClientController extends Controller
         ->all();
 
     if (count($validClientIds) !== count($clientIds)) {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Uno o más clientes no son válidos para este entrenador.'], 422);
+        }
         return back()->with('error', 'Uno o más clientes no son válidos para este entrenador.');
     }
 
     // Asignar sin duplicar
     $group->clients()->syncWithoutDetaching($validClientIds);
 
-    return back()->with('success', 'Clientes asignados al grupo correctamente.');
+    if ($request->expectsJson()) {
+        return response()->json(['message' => 'Clientes asignados al grupo correctamente.']);
+    }
+
+    $response = back()->with('success', 'Clientes asignados al grupo correctamente.');
+    if ($request->input('_tab') === 'grupos') {
+        $response->with('active_client_tab', 'grupos');
+    }
+
+    return $response;
 }
 
 
@@ -82,7 +94,16 @@ class GroupClientController extends Controller
         // 3) Detach (si no estaba, no truena)
         $group->clients()->detach($client->id);
 
-        return back()->with('success', 'Cliente removido del grupo correctamente.');
+        if (request()->expectsJson()) {
+            return response()->json(['message' => 'Cliente removido del grupo correctamente.']);
+        }
+
+        $response = back()->with('success', 'Cliente removido del grupo correctamente.');
+        if (request()->input('_tab') === 'grupos') {
+            $response->with('active_client_tab', 'grupos');
+        }
+
+        return $response;
     }
     public function show(\App\Models\Group $group)
 {

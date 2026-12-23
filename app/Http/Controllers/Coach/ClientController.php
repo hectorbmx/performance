@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Coach;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\ClientHealthProfile;
+use App\Models\Group;
 use App\Models\TrainingMetric;
 use App\Models\UserApp;
 use App\Services\ClientLiftingPerformanceService;
@@ -117,6 +118,7 @@ class ClientController extends Controller
         abort_unless($client->coach_id === auth()->id(), 403);
 
         $client->load([
+            'groups' => fn ($q) => $q->orderBy('name'),
             'healthProfile',
             'memberships' => fn ($q) => $q->latest('starts_at')
                 ->with([
@@ -176,6 +178,11 @@ class ClientController extends Controller
             ->values();
 
         $mexicoStates = MexicoStates::all();
+        $availableGroups = Group::query()
+            ->where('coach_id', auth()->id())
+            ->whereNotIn('id', $client->groups->pluck('id'))
+            ->orderBy('name')
+            ->get(['id', 'name', 'is_active']);
         $liftingPerformance = $this->emptyLiftingPerformance();
 
         try {
@@ -192,6 +199,7 @@ class ClientController extends Controller
             'client',
             'metrics',
             'mexicoStates',
+            'availableGroups',
             'bodyRecords',
             'weightSummary',
             'progressMetricRecords',

@@ -1,7 +1,7 @@
 <x-app-layout>
     @php
         $activeClientTab = old('_tab', session('active_client_tab', 'datos_generales'));
-        $validClientTabs = ['datos_generales', 'membresias', 'progreso', 'rendimiento', 'metricas'];
+        $validClientTabs = ['datos_generales', 'membresias', 'grupos', 'progreso', 'rendimiento', 'metricas'];
 
         if (! in_array($activeClientTab, $validClientTabs, true)) {
             $activeClientTab = 'datos_generales';
@@ -68,6 +68,15 @@
                             :aria-selected="activeTab === 'membresias'"
                             @click="activeTab = 'membresias'">
                         Membresías
+                    </button>
+                    <button type="button"
+                            class="rounded-t-lg border px-4 py-2 text-sm font-medium transition"
+                            :class="activeTab === 'grupos'
+                                ? 'border-slate-200 border-b-white bg-white text-indigo-700'
+                                : 'border-transparent text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900'"
+                            :aria-selected="activeTab === 'grupos'"
+                            @click="activeTab = 'grupos'">
+                        Grupos
                     </button>
                     <button type="button"
                             class="rounded-t-lg border px-4 py-2 text-sm font-medium transition"
@@ -474,6 +483,40 @@
         </div>
     </section>
 {{-- PROGRESO --}}
+<section x-show="activeTab === 'grupos'" x-cloak class="space-y-6">
+    <div class="rounded-xl bg-white p-6 shadow-sm">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Grupos del atleta ({{ $client->groups->count() }})</h2>
+        @forelse($client->groups as $group)
+            <div class="flex items-center justify-between gap-4 border-t py-3">
+                <a href="{{ route('coach.groups.show', $group) }}" class="font-medium text-indigo-700 hover:underline">{{ $group->name }}</a>
+                <form method="POST" action="{{ route('coach.groups.clients.destroy', [$group, $client]) }}">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="_tab" value="grupos">
+                    <button type="submit" class="text-sm text-red-600 hover:text-red-800">Quitar del grupo</button>
+                </form>
+            </div>
+        @empty
+            <p class="text-sm text-gray-500">Este atleta todavía no pertenece a ningún grupo.</p>
+        @endforelse
+    </div>
+    <div class="rounded-xl bg-white p-6 shadow-sm">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Agregar a un grupo</h2>
+        @forelse($availableGroups as $group)
+            <div class="flex items-center justify-between gap-4 border-t py-3">
+                <span class="text-gray-800">{{ $group->name }} @unless($group->is_active)<span class="text-xs text-gray-500">(inactivo)</span>@endunless</span>
+                <form method="POST" action="{{ route('coach.groups.clients.store', $group) }}">
+                    @csrf
+                    <input type="hidden" name="_tab" value="grupos">
+                    <input type="hidden" name="client_ids[]" value="{{ $client->id }}">
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-700">Agregar</button>
+                </form>
+            </div>
+        @empty
+            <p class="text-sm text-gray-500">No hay más grupos disponibles.</p>
+        @endforelse
+    </div>
+</section>
 <section x-show="activeTab === 'progreso'" x-cloak>
     <div class="bg-white rounded-xl border shadow-sm">
         <div class="px-5 py-4 border-b">

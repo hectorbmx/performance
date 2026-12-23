@@ -43,6 +43,7 @@ class DailyWorkoutPublishing
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:1500'],
             'goal' => ['required', 'string', 'max:100'],
+            'rules_version' => ['sometimes', 'nullable', 'string', 'max:40'],
             'cover' => ['required', Rule::in(array_keys(self::COVERS))],
             'level' => ['required', Rule::in(array_keys(self::LEVELS))],
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:180'],
