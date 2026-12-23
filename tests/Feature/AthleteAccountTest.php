@@ -23,6 +23,7 @@ class AthleteAccountTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
         config(['database.connections.accounts_memory'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'','foreign_key_constraints'=>true],
             'cache.default'=>'array','hashing.bcrypt.rounds'=>4]);
         DB::setDefaultConnection('accounts_memory');
