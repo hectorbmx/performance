@@ -110,6 +110,13 @@
             <span x-show="open">Registro de cuentas</span>
         </a>
 
+        <a href="{{ route('admin.daily-workouts.index') }}"
+           title="WOD del día"
+           class="flex items-center gap-3 px-4 py-3 {{ $linkClass($is('admin.daily-workouts.*')) }}">
+            <i class="fas fa-calendar-alt w-5 text-center" aria-hidden="true"></i>
+            <span x-show="open">WOD del día</span>
+        </a>
+
         <a href="{{ route('admin.workout-catalog.index') }}"
            title="Catálogo de ejercicios"
            aria-label="Catálogo de ejercicios"

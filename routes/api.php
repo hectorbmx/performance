@@ -64,6 +64,9 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureAthleteAccountActive::class])->group(function () {
         Route::post('/app/logout', [AuthController::class, 'logout']);
+        Route::get('/app/daily-workout', [\App\Http\Controllers\Api\V1\App\DailyWorkoutController::class, 'index']);
+        Route::get('/app/daily-workout/{version}', [\App\Http\Controllers\Api\V1\App\DailyWorkoutController::class, 'show'])->whereNumber('version');
+        Route::post('/app/daily-workout/{version}/results', [\App\Http\Controllers\Api\V1\App\DailyWorkoutController::class, 'storeResult'])->whereNumber('version');
         Route::get('/app/me', [\App\Http\Controllers\Api\V1\App\AthleteAccountController::class, 'me']);
         Route::get('/app/account/profile', [\App\Http\Controllers\Api\V1\App\AthleteAccountController::class, 'profile']);
         Route::patch('/app/account/profile', [\App\Http\Controllers\Api\V1\App\AthleteAccountController::class, 'profile']);
@@ -83,6 +86,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/app/tips', [AppTipController::class, 'index'])->name('app.tips.index');
         Route::get('/app/tips/{tip}', [AppTipController::class, 'show'])->whereNumber('tip')->name('app.tips.show');
         Route::get('/app/tips/{tip}/image', [AppTipController::class, 'image'])->whereNumber('tip')->name('app.tips.image');
+        Route::get('/app/coaches', [\App\Http\Controllers\Api\V1\App\CoachDirectoryController::class, 'index'])->name('app.coaches.index');
+        Route::get('/app/coaches/{coach}/photo', [\App\Http\Controllers\Api\V1\App\CoachDirectoryController::class, 'photo'])->whereNumber('coach')->name('app.coaches.photo');
 
         // Existing execution history remains readable after commercial expiry.
         // These handlers still require an active athlete and current ownership.

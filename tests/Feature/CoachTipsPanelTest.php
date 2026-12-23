@@ -23,7 +23,7 @@ class CoachTipsPanelTest extends TestCase
         DB::setDefaultConnection('tips_panel_memory');
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
-        foreach (['2014_10_12_000000_create_users_table.php','2026_01_04_234242_create_permission_tables.php','2026_09_11_000001_create_tips_table.php','2026_09_15_000001_add_expires_at_to_tips_table.php'] as $file) {
+        foreach (['2014_10_12_000000_create_users_table.php','2026_01_04_234242_create_permission_tables.php','2026_01_04_234310_create_coach_profiles_table.php','2026_09_11_000001_create_tips_table.php','2026_09_15_000001_add_expires_at_to_tips_table.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
         Schema::create('coach_subscriptions', function ($table) {
@@ -53,7 +53,7 @@ class CoachTipsPanelTest extends TestCase
         return array_merge(['title'=>'Consejo del coach','body'=>'Texto <script>alert(1)</script>','type'=>'tip','category'=>'general'], $extra);
     }
 
-    public function test_coach_layout_offers_a_theme_toggle_and_admin_layout_skips_it(): void
+    public function test_coach_and_admin_layouts_offer_a_theme_toggle(): void
     {
         $this->get('/coach/tips')
             ->assertOk()
@@ -65,8 +65,8 @@ class CoachTipsPanelTest extends TestCase
         $this->actingAs($admin);
 
         $layout = view('layouts.app', ['slot' => new \Illuminate\Support\HtmlString('')])->render();
-        $this->assertStringNotContainsString('data-coach-theme=', $layout);
-        $this->assertStringNotContainsString('data-coach-theme-toggle', $layout);
+        $this->assertStringContainsString('data-coach-theme="light"', $layout);
+        $this->assertStringContainsString('data-coach-theme-toggle hidden', $layout);
     }
     private function tip(?User $author = null, array $extra = []): Tip
     {

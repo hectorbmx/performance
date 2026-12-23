@@ -35,7 +35,7 @@ class TrainingAssignmentsController extends Controller
         // 1. Cargamos secciones con libraryVideos (usamos get() sin filtros para asegurar que traiga los IDs de relación)
         $sections = TrainingSection::query()
             ->where('training_session_id', $assignment->training_session_id)
-            ->with(['libraryVideos', 'liftingBlocks.rows'])
+            ->with(['libraryVideos', 'liftingBlocks.rows', 'unit'])
             ->orderBy('order')
             ->get();
 
@@ -102,13 +102,15 @@ class TrainingAssignmentsController extends Controller
 
                 'accepts_results' => (bool)$s->accepts_results,
                 'result_type' => $s->result_type,
+                'unit' => $s->unit?->symbol,
                 'lifting_blocks' => $this->liftingBlocksPayload($s->liftingBlocks, $liftingLogsByRow),
                 'is_completed' => $isCompleted,
                 'result' => $r ? [
                     'id' => $r->id,
                     'value' => method_exists($r, 'normalizedValue') ? $r->normalizedValue() : $r->value_text,
-                    'unit' => $r->unit,
+                    'unit' => $s->unit?->symbol ?? $r->unit,
                     'notes' => $r->notes,
+                    'recorded_at' => $r->recorded_at?->toISOString(),
                 ] : null,
             ];
         })->values();

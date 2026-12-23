@@ -87,6 +87,16 @@ Route::middleware(['auth', 'admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('daily-workouts/versions/{version}/preview', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'preview'])
+            ->whereNumber('version')->name('daily-workouts.preview');
+        Route::get('daily-workouts/versions/{version}/duplicate', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'duplicate'])
+            ->whereNumber('version')->name('daily-workouts.duplicate');
+        Route::post('daily-workouts/publications', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'publish'])->name('daily-workouts.publish');
+        Route::post('daily-workouts/publications/copy', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'copy'])->name('daily-workouts.copy');
+        Route::delete('daily-workouts/publications/{date}', [\App\Http\Controllers\Admin\DailyWorkoutController::class, 'withdraw'])
+            ->where('date', '\d{4}-\d{2}-\d{2}')->name('daily-workouts.withdraw');
+        Route::resource('daily-workouts', \App\Http\Controllers\Admin\DailyWorkoutController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
         Route::get('workout-catalog',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'index'])->name('workout-catalog.index');
         Route::post('workout-catalog',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'store'])->name('workout-catalog.store');
         Route::post('workout-catalog/{exercise}/demo',[\App\Http\Controllers\Admin\WorkoutCatalogController::class,'saveDemo'])->whereNumber('exercise')->name('workout-catalog.demo.store');
@@ -317,7 +327,14 @@ Route::get('/dashboard', function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/coach', [ProfileController::class, 'updateCoach'])->name('profile.coach.update');
+    Route::get('/profile/coach/photo', [ProfileController::class, 'coachPhoto'])->name('profile.coach.photo');
+    Route::post('/profile/coach/credentials', [\App\Http\Controllers\Coach\CoachProfileCredentialController::class, 'store'])->name('profile.coach.credentials.store');
+    Route::get('/profile/coach/credentials/{credential}', [\App\Http\Controllers\Coach\CoachProfileCredentialController::class, 'download'])->name('profile.coach.credentials.download');
+    Route::delete('/profile/coach/credentials/{credential}', [\App\Http\Controllers\Coach\CoachProfileCredentialController::class, 'destroy'])->name('profile.coach.credentials.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 

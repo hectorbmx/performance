@@ -16,6 +16,21 @@ class CoachProfile extends Model
         'user_id',
         'display_name',
         'phone',
+        'headline',
+        'bio',
+        'specialties',
+        'city',
+        'state',
+        'service_mode',
+        'years_experience',
+        'photo_path',
+        'facebook_url',
+        'instagram_url',
+        'youtube_url',
+        'whatsapp_phone',
+        'is_demo',
+        'wants_directory_listing',
+        'directory_status',
         'stripe_account_id',
         'stripe_charges_enabled',
         'stripe_payouts_enabled',
@@ -30,6 +45,10 @@ class CoachProfile extends Model
 
     protected $casts = [
         'suspended_at' => 'datetime',
+        'specialties' => 'array',
+        'years_experience' => 'integer',
+        'wants_directory_listing' => 'boolean',
+        'is_demo' => 'boolean',
         'stripe_charges_enabled' => 'boolean',
         'stripe_payouts_enabled' => 'boolean',
         'stripe_details_submitted' => 'boolean',
@@ -41,6 +60,11 @@ class CoachProfile extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function credentials()
+    {
+        return $this->hasMany(CoachProfileCredential::class)->latest();
     }
 
     public function createdBy()

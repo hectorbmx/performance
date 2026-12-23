@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 @php
     $panelUser = auth()->user();
-    $coachPanelTheme = $panelUser?->hasRole('coach') && ! $panelUser->hasRole('admin');
+    $panelThemeEnabled = $panelUser?->hasAnyRole(['coach', 'admin']) ?? false;
 @endphp
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if($coachPanelTheme) data-coach-theme="light" @endif>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if($panelThemeEnabled) data-coach-theme="light" @endif>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +20,7 @@
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
-        @if($coachPanelTheme)
+        @if($panelThemeEnabled)
             @include('layouts.coach-theme')
         @endif
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -39,7 +39,7 @@
 
         {{-- Main --}}
         <div class="flex-1 min-w-0 min-h-screen">
-            @include('layouts.navigation', ['coachPanelTheme' => $coachPanelTheme])
+            @include('layouts.navigation', ['panelThemeEnabled' => $panelThemeEnabled])
 
             <main class="p-6">
                 {{ $slot }}

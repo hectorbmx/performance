@@ -22,6 +22,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name',
         'email',
+        'avatar_path',
         'email_verified_at',
         'password',
         'stripe_customer_id',

@@ -22,6 +22,8 @@
                 theme = dark ? 'dark' : 'light';
                 root.dataset.coachTheme = theme;
                 button.setAttribute('aria-pressed', String(dark));
+                button.setAttribute('aria-label', dark ? 'Modo claro' : 'Modo oscuro');
+                button.title = dark ? 'Modo claro' : 'Modo oscuro';
                 moon.hidden = dark;
                 sun.hidden = !dark;
             };

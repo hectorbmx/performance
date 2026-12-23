@@ -64,7 +64,7 @@ class TrainingSectionResultsController extends Controller
         'value_bool'         => null,
         'value_json'         => null,
 
-        'unit'        => $data['unit'] ?? null,
+        'unit'        => $section->unit?->symbol,
         'notes'       => $data['notes'] ?? null,
         'recorded_at' => $data['recorded_at'] ?? now(),
     ];
@@ -108,11 +108,11 @@ class TrainingSectionResultsController extends Controller
 
             $seconds = null;
 
-            if (is_numeric($value)) {
+            if (filter_var($value, FILTER_VALIDATE_INT) !== false) {
                 $seconds = (int) $value;
             } elseif (is_string($value)) {
                 $v = trim($value);
-                if (preg_match('/^\d{1,2}:\d{2}(:\d{2})?$/', $v)) {
+                if (preg_match('/^\d+:[0-5]\d(?::[0-5]\d)?$/', $v)) {
                     $parts = array_map('intval', explode(':', $v));
                     if (count($parts) === 2) { // mm:ss
                         [$m,$s] = $parts;
@@ -135,7 +135,7 @@ class TrainingSectionResultsController extends Controller
         case 'reps':
         case 'rounds':
         case 'sets':
-            if (!$requireValue() || !is_numeric($value) || (int)$value < 0) {
+            if (!$requireValue() || filter_var($value, FILTER_VALIDATE_INT) === false || (int)$value < 0) {
                 return response()->json(['ok' => false, 'message' => 'value debe ser entero >= 0.'], 422);
             }
             $payload['value_number'] = (int) $value;
@@ -146,8 +146,8 @@ class TrainingSectionResultsController extends Controller
         case 'distance':
         case 'calories':
         case 'points':
-            if (!$requireValue() || !is_numeric($value)) {
-                return response()->json(['ok' => false, 'message' => 'value debe ser numérico.'], 422);
+            if (!$requireValue() || !is_numeric($value) || (float) $value < 0) {
+                return response()->json(['ok' => false, 'message' => 'value debe ser numérico >= 0.'], 422);
             }
             $payload['value_number'] = (float) $value;
             break;
