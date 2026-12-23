@@ -54,11 +54,22 @@ class ClientController extends Controller
     {
         $coachId = auth()->id();
 
-        $data = $request->validate($this->clientRules($coachId), $this->clientMessages());
+        $email = trim(mb_strtolower((string) $request->input('email', '')));
+        $request->merge(['email' => $email === '' ? null : $email]);
+        $deletedClient = $email === '' ? null : Client::onlyTrashed()
+            ->where('coach_id', $coachId)
+            ->where('email', $email)
+            ->first();
+        $existingAccount = $email === '' ? null : UserApp::withTrashed()->where('email', $email)->first();
+        $recreateDeletedClient = $deletedClient && $this->canRecreateDeletedClient($deletedClient, $existingAccount);
 
-        if (!empty($data['email']) && UserApp::where('email', $data['email'])->exists()) {
+        $data = $request->validate($this->clientRules($coachId, $recreateDeletedClient ? $deletedClient->id : null), $this->clientMessages());
+
+        if ($existingAccount && ! $recreateDeletedClient) {
             return back()
-                ->withErrors(['email' => 'Este email ya esta registrado para la App.'])
+                ->withErrors(['email' => $deletedClient
+                    ? 'Este atleta eliminado tiene historial o una cuenta activada y no se puede recrear desde cero.'
+                    : 'Este email ya esta registrado para la App.'])
                 ->withInput();
         }
 
@@ -75,7 +86,16 @@ class ClientController extends Controller
         $client = null;
         $setupPasswordUrl = null;
 
-        DB::transaction(function () use ($data, $healthData, &$client, &$setupPasswordUrl) {
+        DB::transaction(function () use ($data, $healthData, $deletedClient, $existingAccount, $recreateDeletedClient, &$client, &$setupPasswordUrl) {
+            if ($recreateDeletedClient) {
+                if ($existingAccount) {
+                    $existingAccount->athleteProfile()->delete();
+                    DB::table('athlete_email_actions')->where('email', $existingAccount->email)->delete();
+                    DB::table('athlete_setup_tokens')->where('email', $existingAccount->email)->delete();
+                    $existingAccount->forceDelete();
+                }
+                $deletedClient->forceDelete();
+            }
             $client = Client::create($data);
 
             if (!empty($healthData['state']) || !empty($healthData['city'])) {
@@ -104,7 +124,9 @@ class ClientController extends Controller
         return redirect()
             ->route('coach.clients.index')
             ->with('success', !empty($data['email'])
-                ? 'Atleta creado correctamente. Comparte el enlace para que configure su contrasena.'
+                ? ($recreateDeletedClient
+                    ? 'Registro anterior sin activar eliminado. Atleta creado desde cero; comparte el nuevo enlace para configurar su contraseña.'
+                    : 'Atleta creado correctamente. Comparte el enlace para que configure su contrasena.')
                 : 'Atleta creado correctamente.')
             ->with('setup_password_url', $setupPasswordUrl);
     }
@@ -395,6 +417,27 @@ class ClientController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
         ];
+    }
+
+    private function canRecreateDeletedClient(Client $client, ?UserApp $account): bool
+    {
+        if (! $client->trashed()
+            || $client->memberships()->withTrashed()->exists()
+            || $client->payments()->withTrashed()->exists()
+            || $client->metricRecords()->exists()
+            || $client->bodyRecords()->exists()) {
+            return false;
+        }
+
+        return ! $account || (
+            $account->client_id === $client->id
+            && $account->password === null
+            && $account->activated_at === null
+            && $account->email_verified_at === null
+            && $account->self_registered_at === null
+            && ! $account->tokens()->exists()
+            && ! $account->devices()->exists()
+        );
     }
 
     private function healthProfileRules(): array

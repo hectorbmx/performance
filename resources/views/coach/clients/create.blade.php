@@ -58,6 +58,7 @@
                         </div>
                         <p class="mt-1.5 hidden text-xs font-medium" data-feedback-for="email"></p>
                         @error('email') <p class="mt-1.5 text-sm text-red-600 font-medium">{{ $message }}</p> @enderror
+                        <p class="mt-1.5 text-xs text-slate-500">Si el atleta fue eliminado sin activar su cuenta y no tiene historial, se reemplazará su registro anterior al darlo de alta.</p>
                     </div>
 
                     <!-- Celular -->
